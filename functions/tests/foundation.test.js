@@ -3,7 +3,7 @@
 const {describe, it, beforeEach} = require("node:test");
 const assert = require("node:assert/strict");
 
-const {admin, db, auth, storage} = require("../src/config/firebase");
+const {admin, getDb, getAuth, getStorage} = require("../src/config/firebase");
 const {
   unauthenticated,
   permissionDenied,
@@ -30,11 +30,18 @@ describe("Phase 1: Backend Foundation Tests", () => {
       assert.ok(admin.apps.length > 0);
     });
 
-    it("should provide instances of firestore, auth, and storage", () => {
-      assert.ok(db);
-      assert.ok(auth);
-      assert.ok(storage);
-    });
+    it("should provide lazy singleton getters for firestore, auth, storage",
+        () => {
+          const db = getDb();
+          const auth = getAuth();
+          const storage = getStorage();
+          assert.ok(db);
+          assert.ok(auth);
+          assert.ok(storage);
+          assert.strictEqual(getDb(), db);
+          assert.strictEqual(getAuth(), auth);
+          assert.strictEqual(getStorage(), storage);
+        });
   });
 
   describe("Standardized Error Factories", () => {

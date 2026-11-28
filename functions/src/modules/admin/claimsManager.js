@@ -1,6 +1,6 @@
 "use strict";
 
-const {admin, auth, db} = require("../../config/firebase");
+const {FieldValue, getAuth, getDb} = require("../../config/firebase");
 const secureLogger = require("../../utils/logger");
 
 /**
@@ -12,6 +12,8 @@ const secureLogger = require("../../utils/logger");
  * @return {Promise<object>} Updated user profile and custom claims.
  */
 async function setAdminClaim(identifier, isAdmin = true) {
+  const auth = getAuth();
+  const db = getDb();
   let userRecord;
   if (identifier.includes("@")) {
     userRecord = await auth.getUserByEmail(identifier);
@@ -38,7 +40,7 @@ async function setAdminClaim(identifier, isAdmin = true) {
       uid: userRecord.uid,
       email: userRecord.email,
       admin: true,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     }, {merge: true});
   } else {
     try {

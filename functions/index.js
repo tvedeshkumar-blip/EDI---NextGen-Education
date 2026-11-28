@@ -11,6 +11,9 @@ const {
   saveEducationalContent,
   deleteEducationalContent,
 } = require("./src/modules/content/contentManager");
+const {
+  submitQuizAnswersHandler,
+} = require("./src/modules/quizzes/quizGrader");
 
 // Limit the maximum number of function instances to prevent excessive scale.
 setGlobalOptions({maxInstances: 10});
@@ -53,6 +56,16 @@ exports.adminDeleteContent = onCall(async (request) => {
   const callerId = request.auth ? request.auth.uid : "unauthenticated";
   checkRateLimit(callerId, 30, 60000);
   return await deleteEducationalContent(request);
+});
+
+/**
+ * Authenticated Student Quiz Submission & Server-Side Grading Endpoint.
+ * Enforces auth, answer-key privacy, and duplicate attempt protection.
+ */
+exports.submitQuizAnswers = onCall(async (request) => {
+  const callerId = request.auth ? request.auth.uid : "unauthenticated";
+  checkRateLimit(callerId, 20, 60000);
+  return await submitQuizAnswersHandler(request);
 });
 
 // Export foundational modules for internal testing and downstream phases

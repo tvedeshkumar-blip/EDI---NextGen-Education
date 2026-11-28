@@ -248,7 +248,12 @@ export default function Dashboard() {
                     border: "1px solid var(--border-subtle)"
                   }}>
                     <div>
-                      <div style={{ fontWeight: 600, color: "var(--text-main)", fontSize: "0.88rem" }}>{q.title}</div>
+                      <div style={{ fontWeight: 600, color: "var(--text-main)", fontSize: "0.88rem", display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
+                        <span>{q.title}</span>
+                        <span className={`badge ${q.verified ? 'badge-emerald' : 'badge-amber'}`} style={{ fontSize: "0.65rem", padding: "0.1rem 0.4rem" }}>
+                          {q.verified ? "Verified" : "Demo"}
+                        </span>
+                      </div>
                       <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Score: {q.score} / {q.total} • {q.date}</div>
                     </div>
                     <span className={`badge ${q.percentage >= 80 ? 'badge-emerald' : q.percentage >= 60 ? 'badge-amber' : 'badge-rose'}`}>

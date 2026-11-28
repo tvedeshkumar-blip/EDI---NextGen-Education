@@ -13,7 +13,8 @@ import {
   serverTimestamp 
 } from "firebase/firestore";
 import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth, db } from "../firebase/config";
+import { httpsCallable } from "firebase/functions";
+import { auth, db, functions } from "../firebase/config";
 
 // Local dataset fallbacks
 import { componentsData } from "../data/componentsData";
@@ -131,6 +132,12 @@ export async function getQuizById(id) {
     console.warn(`[Firestore] Quiz lookup fallback for ${id}`);
   }
   return quizzesData.find(q => q.id === id) || null;
+}
+
+export async function submitQuizAnswersToServer({ quizId, attemptId, answers }) {
+  const submitQuizAnswers = httpsCallable(functions, "submitQuizAnswers");
+  const response = await submitQuizAnswers({ quizId, attemptId, answers });
+  return response.data;
 }
 
 // 6. Lessons / Learning Topics

@@ -12,10 +12,18 @@ import {
   ArrowRight,
   Sparkles
 } from "lucide-react";
-import { getQuizById } from "../services/firebaseService";
+import { getQuizById, submitQuizAnswersToServer } from "../services/firebaseService";
+import { useAuth } from "../context/AuthContext";
 import { useProgress } from "../context/ProgressContext";
 import { useToast } from "../context/ToastContext";
 import RelatedResources from "../components/common/RelatedResources";
+
+function createAttemptId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `attempt-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export default function QuizDetail() {
   const { id } = useParams();
@@ -25,9 +33,14 @@ export default function QuizDetail() {
   // Quiz state
   const [userAnswers, setUserAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [score, setScore] = useState(0);
+  const [attemptId, setAttemptId] = useState(() => createAttemptId());
+  const [questionResults, setQuestionResults] = useState({});
+  const [isVerifiedResult, setIsVerifiedResult] = useState(false);
 
-  const { saveQuizResult } = useProgress();
+  const { isFirebaseUser } = useAuth();
+  const { applyVerifiedQuizResult, saveDemoQuizResult } = useProgress();
   const { addToast } = useToast();
 
   useEffect(() => {
@@ -35,6 +48,12 @@ export default function QuizDetail() {
       setLoading(true);
       const data = await getQuizById(id);
       setQuiz(data);
+      setUserAnswers({});
+      setSubmitted(false);
+      setScore(0);
+      setQuestionResults({});
+      setIsVerifiedResult(false);
+      setAttemptId(createAttemptId());
       setLoading(false);
     }
     loadQuiz();
@@ -62,31 +81,83 @@ export default function QuizDetail() {
   }
 
   const handleSelectOption = (questionId, optionIndex) => {
-    if (submitted) return;
+    if (submitted || submitting) return;
     setUserAnswers({
       ...userAnswers,
       [questionId]: optionIndex
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting || submitted) return;
+
     if (Object.keys(userAnswers).length < quiz.questions.length) {
       addToast("Please answer all questions before submitting.", "warning");
       return;
     }
 
+    // Verified server-side grading for authenticated Firebase users
+    if (isFirebaseUser) {
+      setSubmitting(true);
+      try {
+        const serverResult = await submitQuizAnswersToServer({
+          quizId: quiz.id,
+          attemptId,
+          answers: userAnswers,
+        });
+
+        const mappedResults = {};
+        if (Array.isArray(serverResult.results)) {
+          serverResult.results.forEach((item) => {
+            mappedResults[item.questionId] = item;
+          });
+        }
+
+        setQuestionResults(mappedResults);
+        setScore(serverResult.score);
+        setIsVerifiedResult(Boolean(serverResult.verified));
+        setSubmitted(true);
+        applyVerifiedQuizResult(serverResult);
+
+        addToast(
+          serverResult.alreadySubmitted
+            ? `Attempt already recorded. Verified score: ${serverResult.score}/${serverResult.total}`
+            : `Quiz verified! Score: ${serverResult.score}/${serverResult.total}`,
+          "success"
+        );
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        addToast(err?.message || "Failed to verify quiz submission on server.", "error");
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    // Offline Demo Mode: local simulation only (never represented as verified)
     let calculatedScore = 0;
+    const demoResults = {};
     quiz.questions.forEach((q) => {
-      if (userAnswers[q.id] === q.correctIndex) {
+      const isCorrect = userAnswers[q.id] === q.correctIndex;
+      if (isCorrect) {
         calculatedScore++;
       }
+      demoResults[q.id] = {
+        questionId: q.id,
+        selectedIndex: userAnswers[q.id],
+        correctIndex: q.correctIndex,
+        isCorrect,
+        explanation: q.explanation || "",
+      };
     });
 
+    setQuestionResults(demoResults);
     setScore(calculatedScore);
+    setIsVerifiedResult(false);
     setSubmitted(true);
-    saveQuizResult(quiz.id, calculatedScore, quiz.questions.length, quiz.title);
-    addToast(`Quiz submitted! Score: ${calculatedScore}/${quiz.questions.length}`, "success");
+    saveDemoQuizResult(quiz.id, calculatedScore, quiz.questions.length, quiz.title);
+    addToast(`Demo simulation score: ${calculatedScore}/${quiz.questions.length} (Unverified)`, "info");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -94,6 +165,9 @@ export default function QuizDetail() {
     setUserAnswers({});
     setSubmitted(false);
     setScore(0);
+    setQuestionResults({});
+    setIsVerifiedResult(false);
+    setAttemptId(createAttemptId());
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -132,6 +206,13 @@ export default function QuizDetail() {
           <div style={{ display: "inline-flex", marginBottom: "1rem" }}>
             <Award size={48} color={percentage >= 80 ? "var(--accent-emerald)" : percentage >= 60 ? "var(--accent-amber)" : "var(--accent-rose)"} />
           </div>
+          <div style={{ marginBottom: "0.75rem" }}>
+            {isVerifiedResult ? (
+              <span className="badge badge-emerald">Server-Verified Result</span>
+            ) : (
+              <span className="badge badge-amber">Demo Mode (Unverified Local Simulation)</span>
+            )}
+          </div>
           <h2 style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>
             Assessment Result: {percentage}%
           </h2>
@@ -154,7 +235,8 @@ export default function QuizDetail() {
       <form onSubmit={handleSubmit}>
         <div style={{ display: "flex", flexDirection: "column", gap: "1.75rem", marginBottom: "2.5rem" }}>
           {quiz.questions.map((q, qIndex) => {
-            const isUserCorrect = submitted && userAnswers[q.id] === q.correctIndex;
+            const qRes = questionResults[q.id];
+            const isUserCorrect = submitted && Boolean(qRes?.isCorrect);
 
             return (
               <div 
@@ -208,7 +290,7 @@ export default function QuizDetail() {
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", marginBottom: "1rem" }}>
                   {q.options.map((opt, optIndex) => {
                     const isSelected = userAnswers[q.id] === optIndex;
-                    const isCorrectAnswer = submitted && optIndex === q.correctIndex;
+                    const isCorrectAnswer = submitted && qRes && optIndex === qRes.correctIndex;
                     const isWrongSelection = submitted && isSelected && !isCorrectAnswer;
 
                     let optionBg = "rgba(255, 255, 255, 0.02)";
@@ -279,7 +361,7 @@ export default function QuizDetail() {
                       <Lightbulb size={14} /> ENGINEERING EXPLANATION:
                     </div>
                     <p style={{ fontSize: "0.88rem", color: "var(--text-secondary)", margin: 0, lineHeight: 1.6 }}>
-                      {q.explanation}
+                      {qRes?.explanation || ""}
                     </p>
                   </div>
                 )}
@@ -290,8 +372,8 @@ export default function QuizDetail() {
 
         {!submitted && (
           <div style={{ textAlign: "center" }}>
-            <button type="submit" className="btn btn-primary btn-lg">
-              Submit Assessment Answers <ArrowRight size={18} />
+            <button type="submit" className="btn btn-primary btn-lg" disabled={submitting}>
+              {submitting ? "Verifying Answers..." : "Submit Assessment Answers"} <ArrowRight size={18} />
             </button>
           </div>
         )}

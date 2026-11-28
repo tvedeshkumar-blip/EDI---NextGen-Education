@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
  * Verification of Firestore Security Rules logic for /progress/{progressId}
  * Models the rules in firestore.rules
  */
-function evaluateProgressRules({ operation, auth, progressId, existingResourceData, newResourceData }) {
+function evaluateProgressRules({ operation, auth, progressId, existingResourceData, newResourceData, affectedKeys }) {
   const isAuthenticated = auth !== null && auth.uid !== undefined;
 
   if (operation === "read") {
@@ -14,28 +14,36 @@ function evaluateProgressRules({ operation, auth, progressId, existingResourceDa
   }
 
   if (operation === "create") {
-    // allow create: if isAuthenticated() && request.auth.uid == progressId && request.resource.data.userId == request.auth.uid;
+    // allow create: requires userId == auth.uid and no quizResults / quizActivity
+    const hasServerOnlyKeys =
+      newResourceData &&
+      ("quizResults" in newResourceData || "quizActivity" in newResourceData);
     return (
       isAuthenticated &&
       auth.uid === progressId &&
-      newResourceData?.userId === auth.uid
+      newResourceData?.userId === auth.uid &&
+      !hasServerOnlyKeys
     );
   }
 
   if (operation === "update") {
-    // allow update: if isAuthenticated() && request.auth.uid == progressId &&
-    // (!('userId' in resource.data) || resource.data.userId == request.auth.uid) &&
-    // request.resource.data.userId == request.auth.uid;
     const existingUserIdValid =
       !existingResourceData ||
       !("userId" in existingResourceData) ||
       existingResourceData.userId === auth.uid;
 
+    const changedKeys = affectedKeys || Object.keys(newResourceData || {}).filter(
+      (k) => JSON.stringify(newResourceData[k]) !== JSON.stringify(existingResourceData?.[k])
+    );
+    const touchesServerKeys =
+      changedKeys.includes("quizResults") || changedKeys.includes("quizActivity");
+
     return (
       isAuthenticated &&
       auth.uid === progressId &&
       existingUserIdValid &&
-      newResourceData?.userId === auth.uid
+      newResourceData?.userId === auth.uid &&
+      !touchesServerKeys
     );
   }
 
@@ -54,7 +62,25 @@ function evaluateProgressRules({ operation, auth, progressId, existingResourceDa
 }
 
 /**
- * Verification of /quizResults/{resultId} and /bookmarks/{bookmarkId} rules
+ * Verification of /quizResults/{resultId} rules (owner-readable, server-written only)
+ */
+function evaluateQuizResultsRules({ operation, auth, existingResourceData }) {
+  const isAuthenticated = auth !== null && auth.uid !== undefined;
+  if (operation === "read") {
+    return isAuthenticated && existingResourceData?.userId === auth.uid;
+  }
+  return false;
+}
+
+/**
+ * Verification of /quizAnswerKeys/{quizId} rules (strictly server-only)
+ */
+function evaluateQuizAnswerKeysRules() {
+  return false;
+}
+
+/**
+ * Verification of /bookmarks/{bookmarkId} rules
  */
 function evaluateOwnerScopedRules({ operation, auth, existingResourceData, newResourceData }) {
   const isAuthenticated = auth !== null && auth.uid !== undefined;
@@ -254,7 +280,7 @@ describe("Firestore Security Rules Verification", () => {
     });
   });
 
-  describe("Scenario 6: QuizResults and Bookmarks owner-scoped rules", () => {
+  describe("Scenario 6: QuizResults, AnswerKeys, Progress Quiz Protection & Bookmarks", () => {
     it("should allow owner to read their bookmark", () => {
       const allowed = evaluateOwnerScopedRules({
         operation: "read",
@@ -273,13 +299,54 @@ describe("Firestore Security Rules Verification", () => {
       assert.equal(allowed, false);
     });
 
-    it("should allow owner to create a quizResult with matching userId", () => {
-      const allowed = evaluateOwnerScopedRules({
+    it("should allow owner to read their verified quizResult but deny client writes", () => {
+      assert.equal(evaluateQuizResultsRules({
+        operation: "read",
+        auth: studentAuth,
+        existingResourceData: { userId: studentUid, quizId: "quiz-1", score: 5 }
+      }), true);
+
+      assert.equal(evaluateQuizResultsRules({
         operation: "create",
         auth: studentAuth,
-        newResourceData: { userId: studentUid, quizId: "quiz-1", score: 5 }
-      });
-      assert.equal(allowed, true);
+        existingResourceData: null
+      }), false);
+
+      assert.equal(evaluateQuizResultsRules({
+        operation: "update",
+        auth: studentAuth,
+        existingResourceData: { userId: studentUid, quizId: "quiz-1", score: 5 }
+      }), false);
+    });
+
+    it("should deny all client reads and writes to quizAnswerKeys", () => {
+      assert.equal(evaluateQuizAnswerKeysRules({ operation: "read", auth: studentAuth }), false);
+      assert.equal(evaluateQuizAnswerKeysRules({ operation: "write", auth: studentAuth }), false);
+    });
+
+    it("should reject client creation or modification of progress.quizResults and quizActivity", () => {
+      assert.equal(evaluateProgressRules({
+        operation: "create",
+        auth: studentAuth,
+        progressId: studentUid,
+        newResourceData: { userId: studentUid, quizResults: [{ quizId: "q1", score: 5 }] }
+      }), false);
+
+      assert.equal(evaluateProgressRules({
+        operation: "update",
+        auth: studentAuth,
+        progressId: studentUid,
+        existingResourceData: { userId: studentUid, quizResults: [], quizActivity: [] },
+        newResourceData: { userId: studentUid, quizResults: [{ quizId: "q1", score: 5 }], quizActivity: [] }
+      }), false);
+
+      assert.equal(evaluateProgressRules({
+        operation: "update",
+        auth: studentAuth,
+        progressId: studentUid,
+        existingResourceData: { userId: studentUid, quizResults: [], quizActivity: [] },
+        newResourceData: { userId: studentUid, quizResults: [], quizActivity: [{ type: "quiz" }] }
+      }), false);
     });
   });
 

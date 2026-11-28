@@ -21,8 +21,9 @@ export function ProgressProvider({ children }) {
   const [completedLessons, setCompletedLessons] = useState(["learn-ohms-kirchhoff"]);
   const [watchedVideos, setWatchedVideos] = useState(["vid-resistor-color-code", "vid-ohms-law"]);
   const [quizResults, setQuizResults] = useState([
-    { quizId: "quiz-fundamentals", title: "Electronics Fundamentals & Ohm's Law", score: 5, total: 5, percentage: 100, date: "2026-09-28" }
+    { quizId: "quiz-fundamentals", title: "Electronics Fundamentals & Ohm's Law", score: 5, total: 5, percentage: 100, date: "2026-09-28", verified: false, isDemo: true }
   ]);
+  const [quizActivity, setQuizActivity] = useState([]);
   const [bookmarks, setBookmarks] = useState([
     { id: "esp32-wroom", type: "component", title: "ESP32-WROOM-32 Wi-Fi & Bluetooth MCU", category: "BOARDS", link: "/components/esp32-wroom" },
     { id: "smart-dustbin", type: "project", title: "Touchless Smart Dustbin with Servo Lid", category: "ROBOTICS", link: "/projects/smart-dustbin" }
@@ -47,6 +48,7 @@ export function ProgressProvider({ children }) {
         if (parsed.completedLessons) setCompletedLessons(parsed.completedLessons);
         if (parsed.watchedVideos) setWatchedVideos(parsed.watchedVideos);
         if (parsed.quizResults) setQuizResults(parsed.quizResults);
+        if (parsed.quizActivity) setQuizActivity(parsed.quizActivity);
         if (parsed.bookmarks) setBookmarks(parsed.bookmarks);
         if (parsed.recentActivity) setRecentActivity(parsed.recentActivity);
       } catch (e) {
@@ -67,9 +69,13 @@ export function ProgressProvider({ children }) {
             if (cloudData.completedProjects) setCompletedProjects(cloudData.completedProjects);
             if (cloudData.completedLessons) setCompletedLessons(cloudData.completedLessons);
             if (cloudData.watchedVideos) setWatchedVideos(cloudData.watchedVideos);
-            if (cloudData.quizResults) setQuizResults(cloudData.quizResults);
+            setQuizResults(Array.isArray(cloudData.quizResults) ? cloudData.quizResults : []);
+            setQuizActivity(Array.isArray(cloudData.quizActivity) ? cloudData.quizActivity : []);
             if (cloudData.bookmarks) setBookmarks(cloudData.bookmarks);
             if (cloudData.recentActivity) setRecentActivity(cloudData.recentActivity);
+          } else if (isMounted) {
+            setQuizResults([]);
+            setQuizActivity([]);
           }
         } catch (err) {
           console.warn("[Progress] Firestore read fallback to local cache:", err.message);
@@ -92,14 +98,20 @@ export function ProgressProvider({ children }) {
       console.warn("[Progress] LocalStorage write error:", storageErr.message);
     }
 
-    // Only attempt Firestore write if genuine authenticated Firebase session
+    // Only attempt Firestore write if genuine authenticated Firebase session.
+    // Never write server-managed quizResults or quizActivity from the client.
     if (isFirebaseUser && auth.currentUser && auth.currentUser.uid === currentUser.uid) {
+      const {
+        quizResults: _omitQuizResults,
+        quizActivity: _omitQuizActivity,
+        ...clientAllowedState
+      } = newState;
       try {
         const docRef = doc(db, "progress", currentUser.uid);
         await setDoc(
           docRef,
           {
-            ...newState,
+            ...clientAllowedState,
             userId: currentUser.uid,
             updatedAt: serverTimestamp(),
           },
@@ -217,7 +229,66 @@ export function ProgressProvider({ children }) {
     }
   };
 
-  const saveQuizResult = (quizId, score, total, title) => {
+  // Apply server-verified quiz result to local state & cache (server already persisted to Firestore)
+  const applyVerifiedQuizResult = (serverResult) => {
+    if (!serverResult || !serverResult.verified) return;
+    const summaryEntry = {
+      attemptId: serverResult.attemptId,
+      quizId: serverResult.quizId,
+      title: serverResult.title || serverResult.quizId,
+      score: serverResult.score,
+      total: serverResult.total,
+      percentage: serverResult.percentage,
+      date: serverResult.date,
+      verified: true,
+    };
+
+    const updatedQuizResults = [
+      summaryEntry,
+      ...quizResults.filter((q) => q.quizId !== serverResult.quizId),
+    ];
+    setQuizResults(updatedQuizResults);
+
+    const newActivity = {
+      attemptId: serverResult.attemptId,
+      type: "quiz",
+      title: `Scored ${serverResult.percentage}% on ${summaryEntry.title}`,
+      timestamp: serverResult.date,
+      link: `/quizzes/${serverResult.quizId}`,
+      verified: true,
+    };
+    const updatedQuizActivity = [
+      newActivity,
+      ...quizActivity.filter((a) => a.attemptId !== serverResult.attemptId),
+    ].slice(0, 16);
+    setQuizActivity(updatedQuizActivity);
+
+    if (currentUser?.uid) {
+      try {
+        localStorage.setItem(
+          `nextgen_progress_${currentUser.uid}`,
+          JSON.stringify({
+            completedExperiments,
+            completedProjects,
+            completedLessons,
+            watchedVideos,
+            quizResults: updatedQuizResults,
+            quizActivity: updatedQuizActivity,
+            bookmarks,
+            recentActivity,
+          })
+        );
+      } catch (e) {
+        console.warn("[Progress] LocalStorage write error:", e.message);
+      }
+    }
+  };
+
+  // Offline demo-only local quiz simulation (never written to Firestore or marked verified)
+  const saveDemoQuizResult = (quizId, score, total, title) => {
+    if (isFirebaseUser) {
+      throw new Error("Authenticated users must submit quizzes to the backend.");
+    }
     const percentage = Math.round((score / total) * 100);
     const newResult = {
       quizId,
@@ -225,25 +296,38 @@ export function ProgressProvider({ children }) {
       score,
       total,
       percentage,
-      date: new Date().toISOString().split("T")[0]
+      date: new Date().toISOString().split("T")[0],
+      verified: false,
+      isDemo: true,
     };
 
-    // Replace old attempt or append
     const filtered = quizResults.filter(q => q.quizId !== quizId);
     const updatedQuiz = [newResult, ...filtered];
     setQuizResults(updatedQuiz);
-    const updatedAct = addActivity("quiz", `Scored ${percentage}% on ${title}`, `/quizzes/${quizId}`);
+    const updatedAct = addActivity("quiz", `[Demo] Scored ${percentage}% on ${title}`, `/quizzes/${quizId}`);
 
-    persistState({
-      completedExperiments,
-      completedProjects,
-      completedLessons,
-      watchedVideos,
-      quizResults: updatedQuiz,
-      bookmarks,
-      recentActivity: updatedAct
-    });
+    if (currentUser?.uid) {
+      try {
+        localStorage.setItem(
+          `nextgen_progress_${currentUser.uid}`,
+          JSON.stringify({
+            completedExperiments,
+            completedProjects,
+            completedLessons,
+            watchedVideos,
+            quizResults: updatedQuiz,
+            quizActivity,
+            bookmarks,
+            recentActivity: updatedAct,
+          })
+        );
+      } catch (e) {
+        console.warn("[Progress] LocalStorage write error:", e.message);
+      }
+    }
   };
+
+  const mergedRecentActivity = [...quizActivity, ...recentActivity].slice(0, 16);
 
   // Metrics & Knowledge Stats Calculation
   const totalXP = (completedExperiments.length * 150) +
@@ -260,8 +344,9 @@ export function ProgressProvider({ children }) {
     completedLessons,
     watchedVideos,
     quizResults,
+    quizActivity,
     bookmarks,
-    recentActivity,
+    recentActivity: mergedRecentActivity,
     totalXP,
     knowledgeLevel,
     isBookmarked,
@@ -270,7 +355,9 @@ export function ProgressProvider({ children }) {
     markProjectComplete,
     markLessonComplete,
     markVideoWatched,
-    saveQuizResult
+    applyVerifiedQuizResult,
+    saveDemoQuizResult,
+    saveQuizResult: saveDemoQuizResult,
   };
 
   return (
