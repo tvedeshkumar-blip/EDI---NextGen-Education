@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { Cpu, Lock, Mail, ArrowRight, ShieldCheck, UserCheck } from "lucide-react";
+import { Cpu, Lock, Mail, ArrowRight, UserCheck } from "lucide-react";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -52,16 +52,6 @@ export default function Login() {
     } catch {
       addToast("Demo session initialized.", "info");
       navigate("/dashboard");
-    }
-  };
-
-  const handleDemoAdmin = async () => {
-    try {
-      await loginAsDemo("admin");
-      addToast("Signed in as Administrator.", "success");
-      navigate("/admin");
-    } catch (err) {
-      addToast(err?.message || "Administrator access requires a verified admin account.", "error");
     }
   };
 
@@ -133,29 +123,22 @@ export default function Login() {
           </button>
         </form>
 
-        {/* Quick Demo Access for Viva Demonstrations */}
+        {/* Quick Demo Access for Student Exploration */}
         <div style={{ marginTop: "2rem", paddingTop: "1.5rem", borderTop: "1px solid var(--border-subtle)", textAlign: "center" }}>
           <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "0.75rem", letterSpacing: "0.05em" }}>
-            One-Click Viva & Examiner Access
+            Offline Student Preview
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
-            <button 
-              type="button" 
-              onClick={handleDemoStudent} 
-              className="btn btn-secondary btn-sm"
-              style={{ fontSize: "0.8rem" }}
-            >
-              <UserCheck size={14} /> Demo Student
-            </button>
-            <button 
-              type="button" 
-              onClick={handleDemoAdmin} 
-              className="btn btn-secondary btn-sm"
-              style={{ fontSize: "0.8rem", color: "var(--accent-rose)" }}
-            >
-              <ShieldCheck size={14} /> Demo Admin
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleDemoStudent}
+            className="btn btn-secondary"
+            style={{ width: "100%", fontSize: "0.9rem" }}
+          >
+            <UserCheck size={16} /> Demo Student
+          </button>
+          <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: "0.75rem", marginBottom: 0 }}>
+            Administrator access requires a verified administrator account.
+          </p>
         </div>
 
         <div style={{ textAlign: "center", marginTop: "1.5rem", fontSize: "0.88rem" }}>
