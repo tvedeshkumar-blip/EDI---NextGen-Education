@@ -2,10 +2,19 @@
 // Tracks real learning progress across experiments, projects, lessons, videos, and quizzes.
 // Syncs to Firestore progress collection with automatic local storage backup.
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 import { useAuth } from "./AuthContext";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, setDoc, where, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase/config";
+import {
+  EMPTY_PROGRESS_STATE,
+  normalizeProgressState,
+  resolveInitialProgress,
+  buildFirestoreProgressPayload,
+  applyBookmarkToggle,
+  applyCompletionAction,
+  mergeQuizResultsHistory,
+} from "./progressUtils";
 
 const ProgressContext = createContext();
 
@@ -16,69 +25,121 @@ export function useProgress() {
 export function ProgressProvider({ children }) {
   const { currentUser, isFirebaseUser } = useAuth();
 
-  const [completedExperiments, setCompletedExperiments] = useState(["led-blink", "ohms-law"]);
-  const [completedProjects, setCompletedProjects] = useState(["auto-street-light"]);
-  const [completedLessons, setCompletedLessons] = useState(["learn-ohms-kirchhoff"]);
-  const [watchedVideos, setWatchedVideos] = useState(["vid-resistor-color-code", "vid-ohms-law"]);
-  const [quizResults, setQuizResults] = useState([
-    { quizId: "quiz-fundamentals", title: "Electronics Fundamentals & Ohm's Law", score: 5, total: 5, percentage: 100, date: "2026-09-28", verified: false, isDemo: true }
-  ]);
-  const [quizActivity, setQuizActivity] = useState([]);
-  const [bookmarks, setBookmarks] = useState([
-    { id: "esp32-wroom", type: "component", title: "ESP32-WROOM-32 Wi-Fi & Bluetooth MCU", category: "BOARDS", link: "/components/esp32-wroom" },
-    { id: "smart-dustbin", type: "project", title: "Touchless Smart Dustbin with Servo Lid", category: "ROBOTICS", link: "/projects/smart-dustbin" }
-  ]);
-  const [recentActivity, setRecentActivity] = useState([
-    { type: "quiz", title: "Scored 100% on Electronics Fundamentals Quiz", timestamp: "Yesterday", link: "/quizzes/quiz-fundamentals" },
-    { type: "experiment", title: "Completed Ohm's Law Verification Experiment", timestamp: "2 days ago", link: "/experiments/ohms-law" }
-  ]);
+  const [completedExperiments, setCompletedExperiments] = useState(EMPTY_PROGRESS_STATE.completedExperiments);
+  const [completedProjects, setCompletedProjects] = useState(EMPTY_PROGRESS_STATE.completedProjects);
+  const [completedLessons, setCompletedLessons] = useState(EMPTY_PROGRESS_STATE.completedLessons);
+  const [watchedVideos, setWatchedVideos] = useState(EMPTY_PROGRESS_STATE.watchedVideos);
+  const [quizResults, setQuizResults] = useState(EMPTY_PROGRESS_STATE.quizResults);
+  const [quizActivity, setQuizActivity] = useState(EMPTY_PROGRESS_STATE.quizActivity);
+  const [bookmarks, setBookmarks] = useState(EMPTY_PROGRESS_STATE.bookmarks);
+  const [recentActivity, setRecentActivity] = useState(EMPTY_PROGRESS_STATE.recentActivity);
+  const [progressLoaded, setProgressLoaded] = useState(false);
+
+  // Ref always mirrors the latest state so rapid/consecutive updates never suffer from stale closures
+  const progressRef = useRef(normalizeProgressState(EMPTY_PROGRESS_STATE));
+
+  const applyStateToContext = (nextState) => {
+    const normalized = normalizeProgressState(nextState);
+    progressRef.current = normalized;
+    setCompletedExperiments(normalized.completedExperiments);
+    setCompletedProjects(normalized.completedProjects);
+    setCompletedLessons(normalized.completedLessons);
+    setWatchedVideos(normalized.watchedVideos);
+    setQuizResults(normalized.quizResults);
+    setQuizActivity(normalized.quizActivity);
+    setBookmarks(normalized.bookmarks);
+    setRecentActivity(normalized.recentActivity);
+    return normalized;
+  };
+
+  const writeLocalCache = (uid, state) => {
+    if (!uid) return;
+    try {
+      localStorage.setItem(`nextgen_progress_${uid}`, JSON.stringify(state));
+    } catch (storageErr) {
+      console.warn("[Progress] LocalStorage write error:", storageErr.message);
+    }
+  };
 
   // Load progress from local cache and Firestore on user change
   useEffect(() => {
-    if (!currentUser?.uid) return;
+    if (!currentUser?.uid) {
+      applyStateToContext(EMPTY_PROGRESS_STATE);
+      setProgressLoaded(true);
+      return;
+    }
 
-    // 1. Instant recovery from local cache
+    setProgressLoaded(false);
     const storageKey = `nextgen_progress_${currentUser.uid}`;
+    let parsedCache = null;
     const localSaved = localStorage.getItem(storageKey);
     if (localSaved) {
       try {
-        const parsed = JSON.parse(localSaved);
-        if (parsed.completedExperiments) setCompletedExperiments(parsed.completedExperiments);
-        if (parsed.completedProjects) setCompletedProjects(parsed.completedProjects);
-        if (parsed.completedLessons) setCompletedLessons(parsed.completedLessons);
-        if (parsed.watchedVideos) setWatchedVideos(parsed.watchedVideos);
-        if (parsed.quizResults) setQuizResults(parsed.quizResults);
-        if (parsed.quizActivity) setQuizActivity(parsed.quizActivity);
-        if (parsed.bookmarks) setBookmarks(parsed.bookmarks);
-        if (parsed.recentActivity) setRecentActivity(parsed.recentActivity);
+        parsedCache = JSON.parse(localSaved);
       } catch (e) {
         console.warn("[Progress] Failed to parse local progress cache:", e.message);
       }
     }
 
-    // 2. Fetch authenticated cloud progress if user has a verified Firebase session
+    const isOfflineDemo = Boolean(!isFirebaseUser && currentUser.isOfflineDemo);
+    const initialState = resolveInitialProgress({
+      cachedData: parsedCache,
+      isOfflineDemo,
+    });
+    applyStateToContext(initialState);
+
+    // Fetch authoritative cloud progress if user has a verified Firebase session
     if (isFirebaseUser && auth.currentUser && auth.currentUser.uid === currentUser.uid) {
       let isMounted = true;
       async function loadCloudProgress() {
         try {
           const docRef = doc(db, "progress", currentUser.uid);
-          const docSnap = await getDoc(docRef);
+          const quizResultsQuery = query(
+            collection(db, "quizResults"),
+            where("userId", "==", currentUser.uid)
+          );
+          const [docSnap, quizSnap] = await Promise.all([
+            getDoc(docRef),
+            getDocs(quizResultsQuery).catch(() => null),
+          ]);
+
+          const collectionAttempts = [];
+          if (quizSnap && !quizSnap.empty) {
+            quizSnap.forEach((attemptDoc) => {
+              collectionAttempts.push({
+                ...attemptDoc.data(),
+                verified: true,
+              });
+            });
+          }
+
           if (docSnap.exists() && isMounted) {
-            const cloudData = docSnap.data();
-            if (cloudData.completedExperiments) setCompletedExperiments(cloudData.completedExperiments);
-            if (cloudData.completedProjects) setCompletedProjects(cloudData.completedProjects);
-            if (cloudData.completedLessons) setCompletedLessons(cloudData.completedLessons);
-            if (cloudData.watchedVideos) setWatchedVideos(cloudData.watchedVideos);
-            setQuizResults(Array.isArray(cloudData.quizResults) ? cloudData.quizResults : []);
-            setQuizActivity(Array.isArray(cloudData.quizActivity) ? cloudData.quizActivity : []);
-            if (cloudData.bookmarks) setBookmarks(cloudData.bookmarks);
-            if (cloudData.recentActivity) setRecentActivity(cloudData.recentActivity);
+            const cloudState = normalizeProgressState(docSnap.data());
+            const mergedQuizResults = mergeQuizResultsHistory(
+              collectionAttempts,
+              cloudState.quizResults
+            );
+            const fullCloudState = {
+              ...cloudState,
+              quizResults: mergedQuizResults,
+            };
+            applyStateToContext(fullCloudState);
+            writeLocalCache(currentUser.uid, fullCloudState);
           } else if (isMounted) {
-            setQuizResults([]);
-            setQuizActivity([]);
+            const mergedQuizResults = mergeQuizResultsHistory(collectionAttempts, []);
+            const cleanState = {
+              ...progressRef.current,
+              quizResults: mergedQuizResults,
+              quizActivity: [],
+            };
+            applyStateToContext(cleanState);
           }
         } catch (err) {
           console.warn("[Progress] Firestore read fallback to local cache:", err.message);
+        } finally {
+          if (isMounted) {
+            setProgressLoaded(true);
+          }
         }
       }
       loadCloudProgress();
@@ -86,33 +147,27 @@ export function ProgressProvider({ children }) {
         isMounted = false;
       };
     }
+
+    setProgressLoaded(true);
   }, [currentUser, isFirebaseUser]);
 
-  // Sync state to local storage and Firestore
+  // Sync state to local storage and Firestore (excluding server-managed quiz fields)
   const persistState = async (newState) => {
+    const normalized = applyStateToContext(newState);
     if (!currentUser?.uid) return;
-    const storageKey = `nextgen_progress_${currentUser.uid}`;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(newState));
-    } catch (storageErr) {
-      console.warn("[Progress] LocalStorage write error:", storageErr.message);
-    }
+
+    writeLocalCache(currentUser.uid, normalized);
 
     // Only attempt Firestore write if genuine authenticated Firebase session.
     // Never write server-managed quizResults or quizActivity from the client.
     if (isFirebaseUser && auth.currentUser && auth.currentUser.uid === currentUser.uid) {
-      const {
-        quizResults: _omitQuizResults,
-        quizActivity: _omitQuizActivity,
-        ...clientAllowedState
-      } = newState;
+      const firestorePayload = buildFirestoreProgressPayload(normalized, currentUser.uid);
       try {
         const docRef = doc(db, "progress", currentUser.uid);
         await setDoc(
           docRef,
           {
-            ...clientAllowedState,
-            userId: currentUser.uid,
+            ...firestorePayload,
             updatedAt: serverTimestamp(),
           },
           { merge: true }
@@ -123,115 +178,64 @@ export function ProgressProvider({ children }) {
     }
   };
 
-  // Log activity
-  const addActivity = (type, title, link) => {
-    const newEntry = {
-      type,
-      title,
-      timestamp: "Just now",
-      link: link || "#"
-    };
-    const updated = [newEntry, ...recentActivity.slice(0, 15)];
-    setRecentActivity(updated);
-    return updated;
-  };
-
   // Actions
   const toggleBookmark = (item) => {
-    const exists = bookmarks.some(b => b.id === item.id);
-    let updated;
-    if (exists) {
-      updated = bookmarks.filter(b => b.id !== item.id);
-    } else {
-      updated = [...bookmarks, item];
-      addActivity("bookmark", `Bookmarked: ${item.title}`, item.link);
-    }
-    setBookmarks(updated);
-    persistState({
-      completedExperiments,
-      completedProjects,
-      completedLessons,
-      watchedVideos,
-      quizResults,
-      bookmarks: updated,
-      recentActivity
-    });
-    return !exists;
+    const { added, nextState } = applyBookmarkToggle(progressRef.current, item);
+    persistState(nextState);
+    return added;
   };
 
   const isBookmarked = (id) => bookmarks.some(b => b.id === id);
 
   const markExperimentComplete = (id, title) => {
-    if (!completedExperiments.includes(id)) {
-      const updatedExp = [...completedExperiments, id];
-      setCompletedExperiments(updatedExp);
-      const updatedAct = addActivity("experiment", `Completed Experiment: ${title}`, `/experiments/${id}`);
-      persistState({
-        completedExperiments: updatedExp,
-        completedProjects,
-        completedLessons,
-        watchedVideos,
-        quizResults,
-        bookmarks,
-        recentActivity: updatedAct
-      });
-    }
+    const { changed, nextState } = applyCompletionAction(progressRef.current, {
+      field: "completedExperiments",
+      id,
+      activityType: "experiment",
+      activityTitle: `Completed Experiment: ${title}`,
+      link: `/experiments/${id}`,
+    });
+    if (changed) persistState(nextState);
   };
 
   const markProjectComplete = (id, title) => {
-    if (!completedProjects.includes(id)) {
-      const updatedProj = [...completedProjects, id];
-      setCompletedProjects(updatedProj);
-      const updatedAct = addActivity("project", `Finished Capstone Project: ${title}`, `/projects/${id}`);
-      persistState({
-        completedExperiments,
-        completedProjects: updatedProj,
-        completedLessons,
-        watchedVideos,
-        quizResults,
-        bookmarks,
-        recentActivity: updatedAct
-      });
-    }
+    const { changed, nextState } = applyCompletionAction(progressRef.current, {
+      field: "completedProjects",
+      id,
+      activityType: "project",
+      activityTitle: `Finished Capstone Project: ${title}`,
+      link: `/projects/${id}`,
+    });
+    if (changed) persistState(nextState);
   };
 
   const markLessonComplete = (id, title) => {
-    if (!completedLessons.includes(id)) {
-      const updatedLessons = [...completedLessons, id];
-      setCompletedLessons(updatedLessons);
-      const updatedAct = addActivity("lesson", `Mastered Theory Topic: ${title}`, `/learn/${id}`);
-      persistState({
-        completedExperiments,
-        completedProjects,
-        completedLessons: updatedLessons,
-        watchedVideos,
-        quizResults,
-        bookmarks,
-        recentActivity: updatedAct
-      });
-    }
+    const { changed, nextState } = applyCompletionAction(progressRef.current, {
+      field: "completedLessons",
+      id,
+      activityType: "lesson",
+      activityTitle: `Mastered Theory Topic: ${title}`,
+      link: `/learn/${id}`,
+    });
+    if (changed) persistState(nextState);
   };
 
   const markVideoWatched = (id, title) => {
-    if (!watchedVideos.includes(id)) {
-      const updatedVids = [...watchedVideos, id];
-      setWatchedVideos(updatedVids);
-      const updatedAct = addActivity("video", `Watched Engineering Video: ${title}`, `/videos/${id}`);
-      persistState({
-        completedExperiments,
-        completedProjects,
-        completedLessons,
-        watchedVideos: updatedVids,
-        quizResults,
-        bookmarks,
-        recentActivity: updatedAct
-      });
-    }
+    const { changed, nextState } = applyCompletionAction(progressRef.current, {
+      field: "watchedVideos",
+      id,
+      activityType: "video",
+      activityTitle: `Watched Engineering Video: ${title}`,
+      link: `/videos/${id}`,
+    });
+    if (changed) persistState(nextState);
   };
 
   // Apply server-verified quiz result to local state & cache (server already persisted to Firestore)
   const applyVerifiedQuizResult = (serverResult) => {
     if (!serverResult || !serverResult.verified) return;
+    const current = progressRef.current;
+
     const summaryEntry = {
       attemptId: serverResult.attemptId,
       quizId: serverResult.quizId,
@@ -243,11 +247,10 @@ export function ProgressProvider({ children }) {
       verified: true,
     };
 
-    const updatedQuizResults = [
-      summaryEntry,
-      ...quizResults.filter((q) => q.quizId !== serverResult.quizId),
-    ];
-    setQuizResults(updatedQuizResults);
+    const updatedQuizResults = mergeQuizResultsHistory(
+      [summaryEntry],
+      current.quizResults.filter((q) => q.attemptId !== serverResult.attemptId)
+    );
 
     const newActivity = {
       attemptId: serverResult.attemptId,
@@ -259,28 +262,17 @@ export function ProgressProvider({ children }) {
     };
     const updatedQuizActivity = [
       newActivity,
-      ...quizActivity.filter((a) => a.attemptId !== serverResult.attemptId),
+      ...current.quizActivity.filter((a) => a.attemptId !== serverResult.attemptId),
     ].slice(0, 16);
-    setQuizActivity(updatedQuizActivity);
+
+    const nextState = applyStateToContext({
+      ...current,
+      quizResults: updatedQuizResults,
+      quizActivity: updatedQuizActivity,
+    });
 
     if (currentUser?.uid) {
-      try {
-        localStorage.setItem(
-          `nextgen_progress_${currentUser.uid}`,
-          JSON.stringify({
-            completedExperiments,
-            completedProjects,
-            completedLessons,
-            watchedVideos,
-            quizResults: updatedQuizResults,
-            quizActivity: updatedQuizActivity,
-            bookmarks,
-            recentActivity,
-          })
-        );
-      } catch (e) {
-        console.warn("[Progress] LocalStorage write error:", e.message);
-      }
+      writeLocalCache(currentUser.uid, nextState);
     }
   };
 
@@ -289,8 +281,10 @@ export function ProgressProvider({ children }) {
     if (isFirebaseUser) {
       throw new Error("Authenticated users must submit quizzes to the backend.");
     }
+    const current = progressRef.current;
     const percentage = Math.round((score / total) * 100);
     const newResult = {
+      attemptId: `demo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       quizId,
       title: title || quizId,
       score,
@@ -301,29 +295,23 @@ export function ProgressProvider({ children }) {
       isDemo: true,
     };
 
-    const filtered = quizResults.filter(q => q.quizId !== quizId);
-    const updatedQuiz = [newResult, ...filtered];
-    setQuizResults(updatedQuiz);
-    const updatedAct = addActivity("quiz", `[Demo] Scored ${percentage}% on ${title}`, `/quizzes/${quizId}`);
+    const updatedQuiz = [newResult, ...current.quizResults];
+    const demoActivity = {
+      type: "quiz",
+      title: `[Demo] Scored ${percentage}% on ${title}`,
+      timestamp: "Just now",
+      link: `/quizzes/${quizId}`,
+    };
+    const updatedAct = [demoActivity, ...current.recentActivity.slice(0, 15)];
+
+    const nextState = applyStateToContext({
+      ...current,
+      quizResults: updatedQuiz,
+      recentActivity: updatedAct,
+    });
 
     if (currentUser?.uid) {
-      try {
-        localStorage.setItem(
-          `nextgen_progress_${currentUser.uid}`,
-          JSON.stringify({
-            completedExperiments,
-            completedProjects,
-            completedLessons,
-            watchedVideos,
-            quizResults: updatedQuiz,
-            quizActivity,
-            bookmarks,
-            recentActivity: updatedAct,
-          })
-        );
-      } catch (e) {
-        console.warn("[Progress] LocalStorage write error:", e.message);
-      }
+      writeLocalCache(currentUser.uid, nextState);
     }
   };
 
@@ -347,6 +335,7 @@ export function ProgressProvider({ children }) {
     quizActivity,
     bookmarks,
     recentActivity: mergedRecentActivity,
+    progressLoaded,
     totalXP,
     knowledgeLevel,
     isBookmarked,

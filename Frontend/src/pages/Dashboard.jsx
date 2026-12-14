@@ -1,14 +1,26 @@
 // NextGen Education - Student Engineering Dashboard
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useProgress } from "../context/ProgressContext";
+import { computeDashboardStats } from "../context/progressUtils";
+import {
+  getExperiments,
+  getProjects,
+  getVideos,
+  getLearningTopics,
+} from "../services/firebaseService";
+import { experimentsData } from "../data/experimentsData";
+import { projectsData } from "../data/projectsData";
+import { videosData } from "../data/videosData";
+import { learningTopics } from "../data/learningData";
 import { 
   Cpu, 
   FlaskConical, 
   FolderGit2, 
   Video, 
   HelpCircle, 
+  BookOpen,
   Bot, 
   Award, 
   Zap, 
@@ -24,10 +36,11 @@ import {
 } from "lucide-react";
 
 export default function Dashboard() {
-  const { userProfile } = useAuth();
+  const { userProfile, isFirebaseUser } = useAuth();
   const { 
     completedExperiments, 
     completedProjects, 
+    completedLessons,
     watchedVideos, 
     quizResults, 
     bookmarks,
@@ -36,9 +49,46 @@ export default function Dashboard() {
     knowledgeLevel
   } = useProgress();
 
-  const averageQuizScore = quizResults.length > 0
-    ? Math.round(quizResults.reduce((acc, q) => acc + q.percentage, 0) / quizResults.length)
-    : 0;
+  const [contentTotals, setContentTotals] = useState({
+    experiments: experimentsData.length,
+    projects: projectsData.length,
+    lessons: learningTopics.length,
+    videos: videosData.length,
+  });
+
+  useEffect(() => {
+    let mounted = true;
+    async function loadTotals() {
+      try {
+        const [exps, projs, vids, lessons] = await Promise.all([
+          getExperiments(),
+          getProjects(),
+          getVideos(),
+          getLearningTopics(),
+        ]);
+        if (mounted) {
+          setContentTotals({
+            experiments: exps.length || experimentsData.length,
+            projects: projs.length || projectsData.length,
+            lessons: lessons.length || learningTopics.length,
+            videos: vids.length || videosData.length,
+          });
+        }
+      } catch {
+        // Keep dataset totals fallback
+      }
+    }
+    loadTotals();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const stats = computeDashboardStats(
+    { completedExperiments, completedProjects, completedLessons, watchedVideos, quizResults },
+    contentTotals
+  );
+  const { averageQuizScore, verifiedQuizCount, demoQuizCount } = stats;
 
   return (
     <div className="container" style={{ padding: "2rem 1rem" }}>
@@ -57,12 +107,15 @@ export default function Dashboard() {
         boxShadow: "var(--shadow-md)"
       }}>
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem", flexWrap: "wrap" }}>
             <span className="badge badge-cyan">
               <Sparkles size={13} /> Engineering Workspace
             </span>
             <span className="badge badge-emerald">
               Level {knowledgeLevel} Scholar
+            </span>
+            <span className={`badge ${isFirebaseUser ? "badge-emerald" : "badge-amber"}`}>
+              {isFirebaseUser ? "Cloud Synced" : "Offline Demo Mode"}
             </span>
           </div>
           <h1 style={{ fontSize: "clamp(1.6rem, 3vw, 2.2rem)", marginBottom: "0.4rem" }}>
@@ -108,10 +161,13 @@ export default function Dashboard() {
             <FlaskConical size={18} color="var(--accent-emerald)" />
           </div>
           <div style={{ fontSize: "1.8rem", fontWeight: 800, color: "var(--text-main)" }}>
-            {completedExperiments.length} <span style={{ fontSize: "0.9rem", color: "var(--text-muted)", fontWeight: 400 }}>/ 15</span>
+            {completedExperiments.length} <span style={{ fontSize: "0.9rem", color: "var(--text-muted)", fontWeight: 400 }}>/ {contentTotals.experiments}</span>
           </div>
-          <div style={{ fontSize: "0.75rem", color: "var(--accent-emerald)", marginTop: "0.25rem" }}>
-            Practical Labs Verified
+          <div style={{ width: "100%", height: "5px", borderRadius: "999px", background: "rgba(255,255,255,0.08)", marginTop: "0.5rem", overflow: "hidden" }}>
+            <div style={{ width: `${stats.experimentsPct}%`, height: "100%", background: "var(--accent-emerald)" }} />
+          </div>
+          <div style={{ fontSize: "0.75rem", color: "var(--accent-emerald)", marginTop: "0.35rem" }}>
+            {stats.experimentsPct}% Labs Completed
           </div>
         </Link>
 
@@ -122,10 +178,30 @@ export default function Dashboard() {
             <FolderGit2 size={18} color="var(--accent-blue)" />
           </div>
           <div style={{ fontSize: "1.8rem", fontWeight: 800, color: "var(--text-main)" }}>
-            {completedProjects.length} <span style={{ fontSize: "0.9rem", color: "var(--text-muted)", fontWeight: 400 }}>/ 12</span>
+            {completedProjects.length} <span style={{ fontSize: "0.9rem", color: "var(--text-muted)", fontWeight: 400 }}>/ {contentTotals.projects}</span>
           </div>
-          <div style={{ fontSize: "0.75rem", color: "var(--accent-blue)", marginTop: "0.25rem" }}>
-            Capstone Prototypes Built
+          <div style={{ width: "100%", height: "5px", borderRadius: "999px", background: "rgba(255,255,255,0.08)", marginTop: "0.5rem", overflow: "hidden" }}>
+            <div style={{ width: `${stats.projectsPct}%`, height: "100%", background: "var(--accent-blue)" }} />
+          </div>
+          <div style={{ fontSize: "0.75rem", color: "var(--accent-blue)", marginTop: "0.35rem" }}>
+            {stats.projectsPct}% Capstones Built
+          </div>
+        </Link>
+
+        {/* Lessons */}
+        <Link to="/learn" className="card" style={{ textDecoration: "none" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
+            <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: 600 }}>LESSONS</span>
+            <BookOpen size={18} color="var(--accent-amber)" />
+          </div>
+          <div style={{ fontSize: "1.8rem", fontWeight: 800, color: "var(--text-main)" }}>
+            {completedLessons.length} <span style={{ fontSize: "0.9rem", color: "var(--text-muted)", fontWeight: 400 }}>/ {contentTotals.lessons}</span>
+          </div>
+          <div style={{ width: "100%", height: "5px", borderRadius: "999px", background: "rgba(255,255,255,0.08)", marginTop: "0.5rem", overflow: "hidden" }}>
+            <div style={{ width: `${stats.lessonsPct}%`, height: "100%", background: "var(--accent-amber)" }} />
+          </div>
+          <div style={{ fontSize: "0.75rem", color: "var(--accent-amber)", marginTop: "0.35rem" }}>
+            {stats.lessonsPct}% Theory Mastered
           </div>
         </Link>
 
@@ -136,10 +212,13 @@ export default function Dashboard() {
             <Video size={18} color="var(--accent-rose)" />
           </div>
           <div style={{ fontSize: "1.8rem", fontWeight: 800, color: "var(--text-main)" }}>
-            {watchedVideos.length} <span style={{ fontSize: "0.9rem", color: "var(--text-muted)", fontWeight: 400 }}>/ 20</span>
+            {watchedVideos.length} <span style={{ fontSize: "0.9rem", color: "var(--text-muted)", fontWeight: 400 }}>/ {contentTotals.videos}</span>
           </div>
-          <div style={{ fontSize: "0.75rem", color: "var(--accent-rose)", marginTop: "0.25rem" }}>
-            Lectures & Walkthroughs
+          <div style={{ width: "100%", height: "5px", borderRadius: "999px", background: "rgba(255,255,255,0.08)", marginTop: "0.5rem", overflow: "hidden" }}>
+            <div style={{ width: `${stats.videosPct}%`, height: "100%", background: "var(--accent-rose)" }} />
+          </div>
+          <div style={{ fontSize: "0.75rem", color: "var(--accent-rose)", marginTop: "0.35rem" }}>
+            {stats.videosPct}% Lectures Watched
           </div>
         </Link>
 
@@ -152,8 +231,8 @@ export default function Dashboard() {
           <div style={{ fontSize: "1.8rem", fontWeight: 800, color: "var(--text-main)" }}>
             {averageQuizScore}%
           </div>
-          <div style={{ fontSize: "0.75rem", color: "var(--accent-purple)", marginTop: "0.25rem" }}>
-            Across {quizResults.length} Assessment Attempts
+          <div style={{ fontSize: "0.75rem", color: "var(--accent-purple)", marginTop: "0.35rem" }}>
+            {verifiedQuizCount} Verified • {demoQuizCount} Demo Attempts
           </div>
         </Link>
 
@@ -229,16 +308,23 @@ export default function Dashboard() {
 
           {/* Quiz Performance History */}
           <div className="card">
-            <h3 style={{ fontSize: "1.2rem", marginBottom: "1rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <BarChart3 size={18} color="var(--accent-purple)" /> Assessment Performance
-            </h3>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", flexWrap: "wrap", gap: "0.5rem" }}>
+              <h3 style={{ fontSize: "1.2rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <BarChart3 size={18} color="var(--accent-purple)" /> Assessment Attempt History
+              </h3>
+              {quizResults.length > 0 && (
+                <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                  {quizResults.length} Total Attempt{quizResults.length === 1 ? "" : "s"}
+                </span>
+              )}
+            </div>
 
             {quizResults.length === 0 ? (
               <p style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>No quizzes completed yet. Test your knowledge in the Quiz Lab!</p>
             ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-                {quizResults.slice(0, 4).map((q, idx) => (
-                  <div key={idx} style={{
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", maxHeight: "340px", overflowY: "auto" }}>
+                {quizResults.map((q, idx) => (
+                  <div key={q.attemptId || `${q.quizId}-${idx}`} style={{
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",

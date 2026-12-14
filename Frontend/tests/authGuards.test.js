@@ -11,10 +11,18 @@ function evaluateProtectedRoute({ currentUser, loading }) {
   return { status: "allow" };
 }
 
-function evaluateAdminRoute({ currentUser, userProfile, loading }) {
+/**
+ * Exclusive admin authority model matching AuthContext.jsx:
+ * Admin access requires a non-loading, genuine Firebase user with admin: true custom claim.
+ */
+function resolveIsAdmin({ loading, isFirebaseUser, isAdminClaim }) {
+  return Boolean(!loading && isFirebaseUser && isAdminClaim);
+}
+
+function evaluateAdminRoute({ currentUser, isAdmin, loading }) {
   if (loading) return { status: "loading" };
   if (!currentUser) return { status: "redirect", target: "/login" };
-  if (userProfile?.role !== "admin") return { status: "redirect", target: "/dashboard" };
+  if (!isAdmin) return { status: "redirect", target: "/dashboard" };
   return { status: "allow" };
 }
 
@@ -37,19 +45,46 @@ describe("Authentication Guards", () => {
     assert.deepEqual(evaluateProtectedRoute(state), { status: "allow" });
   });
 
+  it("should deny admin access when email matches admin@nextgen.edu without admin custom claim", () => {
+    const isAdmin = resolveIsAdmin({
+      loading: false,
+      isFirebaseUser: true,
+      isAdminClaim: false
+    });
+    assert.equal(isAdmin, false);
+    assert.deepEqual(
+      evaluateAdminRoute({
+        currentUser: { uid: "spoof-1", email: "admin@nextgen.edu" },
+        isAdmin,
+        loading: false
+      }),
+      { status: "redirect", target: "/dashboard" }
+    );
+  });
+
+  it("should deny admin access during loading even if claim flag was previously true", () => {
+    assert.equal(resolveIsAdmin({ loading: true, isFirebaseUser: true, isAdminClaim: true }), false);
+  });
+
+  it("should deny admin access for offline demo users", () => {
+    assert.equal(resolveIsAdmin({ loading: false, isFirebaseUser: false, isAdminClaim: true }), false);
+  });
+
   it("should redirect non-admin user to /dashboard on AdminRoute", () => {
+    const isAdmin = resolveIsAdmin({ loading: false, isFirebaseUser: true, isAdminClaim: false });
     const state = {
       currentUser: { uid: "user-123", email: "student@nextgen.edu" },
-      userProfile: { role: "student", name: "Alex" },
+      isAdmin,
       loading: false
     };
     assert.deepEqual(evaluateAdminRoute(state), { status: "redirect", target: "/dashboard" });
   });
 
-  it("should allow verified administrator on AdminRoute", () => {
+  it("should allow verified administrator with admin: true custom claim on AdminRoute", () => {
+    const isAdmin = resolveIsAdmin({ loading: false, isFirebaseUser: true, isAdminClaim: true });
     const state = {
       currentUser: { uid: "admin-root", email: "admin@nextgen.edu" },
-      userProfile: { role: "admin", name: "NextGen Administrator" },
+      isAdmin,
       loading: false
     };
     assert.deepEqual(evaluateAdminRoute(state), { status: "allow" });

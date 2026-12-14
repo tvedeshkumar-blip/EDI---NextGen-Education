@@ -6,13 +6,16 @@ import {
   Download, 
   ExternalLink, 
   BookOpen, 
-  Tag 
+  Tag,
+  Bookmark
 } from "lucide-react";
 import { resourcesData } from "../data/resourcesData";
+import { useProgress } from "../context/ProgressContext";
 import { useToast } from "../context/ToastContext";
 
 export default function ResourceHub() {
   const [search, setSearch] = useState("");
+  const { isBookmarked, toggleBookmark } = useProgress();
   const { addToast } = useToast();
 
   const filtered = resourcesData.filter(res =>
@@ -24,6 +27,17 @@ export default function ResourceHub() {
 
   const handleDownload = (res) => {
     addToast(`Preparing "${res.title}" for download...`, "info");
+  };
+
+  const handleToggleBookmark = (res) => {
+    const added = toggleBookmark({
+      id: res.id,
+      type: "resource",
+      title: res.title,
+      category: res.category,
+      link: "/resources",
+    });
+    addToast(added ? "Resource saved to bookmarks!" : "Removed from bookmarks.", "info");
   };
 
   return (
@@ -95,10 +109,19 @@ export default function ResourceHub() {
               </div>
             </div>
 
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: "0.75rem", borderTop: "1px solid var(--border-subtle)" }}>
-              <button onClick={() => handleDownload(res)} className="btn btn-primary btn-sm">
-                <Download size={14} /> Download Reference
-              </button>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", flexWrap: "wrap", paddingTop: "0.75rem", borderTop: "1px solid var(--border-subtle)" }}>
+              <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                <button onClick={() => handleDownload(res)} className="btn btn-primary btn-sm">
+                  <Download size={14} /> Download Reference
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleBookmark(res)}
+                  className={`btn btn-sm ${isBookmarked(res.id) ? "btn-primary" : "btn-secondary"}`}
+                >
+                  <Bookmark size={14} /> {isBookmarked(res.id) ? "Bookmarked" : "Save"}
+                </button>
+              </div>
 
               {res.externalUrl && (
                 <a href={res.externalUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">

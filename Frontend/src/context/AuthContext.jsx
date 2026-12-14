@@ -22,6 +22,7 @@ export function useAuth() {
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
+  const [isAdminClaim, setIsAdminClaim] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Load user profile from Firestore or local cache
@@ -48,7 +49,7 @@ export function AuthProvider({ children }) {
           college: "Engineering Institute of Technology",
           department: "Electronics & Communication Engineering",
           year: "4th Year (Final Year)",
-          role: user.email === "admin@nextgen.edu" ? "admin" : "student",
+          role: "student",
           createdAt: new Date().toISOString()
         };
         setUserProfile(defaultProfile);
@@ -71,7 +72,7 @@ export function AuthProvider({ children }) {
           college: "Engineering College",
           department: "ECE",
           year: "Final Year",
-          role: user.email === "admin@nextgen.edu" ? "admin" : "student"
+          role: "student"
         });
       }
     }
@@ -80,6 +81,7 @@ export function AuthProvider({ children }) {
   // Register new student (role is locked to 'student' by security architecture)
   async function register(email, password, extraData = {}) {
     localStorage.removeItem("nextgen_demo_auth");
+    setIsAdminClaim(false);
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     const user = userCredential.user;
 
@@ -111,22 +113,22 @@ export function AuthProvider({ children }) {
   // Login
   async function login(email, password) {
     localStorage.removeItem("nextgen_demo_auth");
+    setIsAdminClaim(false);
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
     return userCredential.user;
   }
 
-  // Demo Login (One-click instant login for viva & examiners)
+  // Demo Login (Student-only Offline Demo Mode; admin requires verified custom claims)
   async function loginAsDemo(role = "student") {
-    // Authenticate with Firebase Auth so Firestore rules recognize admin / student session
+    if (role === "admin") {
+      throw new Error("Administrator access requires signing in with a verified admin account.");
+    }
+
+    // Authenticate with demo student account in Firebase Auth if available, else offline demo
     let firebaseUser = null;
     try {
-      if (role === "admin") {
-        const cred = await signInWithEmailAndPassword(auth, "admin@nextgen.edu", "Admin@NextGen2026!");
-        firebaseUser = cred.user;
-      } else {
-        const cred = await signInWithEmailAndPassword(auth, "student.alex@nextgen.edu", "Student@NextGen2026!");
-        firebaseUser = cred.user;
-      }
+      const cred = await signInWithEmailAndPassword(auth, "student.alex@nextgen.edu", "Student@NextGen2026!");
+      firebaseUser = cred.user;
     } catch (err) {
       console.warn("[Auth] Demo Firebase sign-in notice (activating offline demo session):", err.message);
     }
@@ -140,9 +142,9 @@ export function AuthProvider({ children }) {
 
     // Fallback: If Firebase sign-in is unreachable, activate explicit offline demo mode
     const demoUser = {
-      uid: role === "admin" ? "demo-admin-uid-999" : "demo-student-uid-101",
-      email: role === "admin" ? "admin@nextgen.edu" : "student.alex@nextgen.edu",
-      displayName: role === "admin" ? "Prof. Vikram (Admin)" : "Alex Johnson",
+      uid: "demo-student-uid-101",
+      email: "student.alex@nextgen.edu",
+      displayName: "Alex Johnson",
       isOfflineDemo: true
     };
 
@@ -153,11 +155,12 @@ export function AuthProvider({ children }) {
       college: "Institute of Engineering & Technology",
       department: "Electronics & Communication Engineering (ECE)",
       year: "4th Year (EDI Capstone)",
-      role: role === "admin" ? "admin" : "student",
+      role: "student",
       createdAt: "2026-01-15T10:00:00.000Z",
       isOfflineDemo: true
     };
 
+    setIsAdminClaim(false);
     setCurrentUser(demoUser);
     setUserProfile(demoProfile);
     localStorage.setItem("nextgen_demo_auth", JSON.stringify({ user: demoUser, profile: demoProfile }));
@@ -167,6 +170,7 @@ export function AuthProvider({ children }) {
   // Logout
   async function logout() {
     localStorage.removeItem("nextgen_demo_auth");
+    setIsAdminClaim(false);
     setUserProfile(null);
     setCurrentUser(null);
     try {
@@ -200,10 +204,20 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     // Session resolution via Firebase Authentication listener
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setLoading(true);
+      setIsAdminClaim(false);
+
       if (user) {
         // Genuine Firebase authentication confirmed
         localStorage.removeItem("nextgen_demo_auth");
         setCurrentUser(user);
+        try {
+          const tokenResult = await user.getIdTokenResult();
+          setIsAdminClaim(tokenResult?.claims?.admin === true);
+        } catch (claimErr) {
+          console.warn("[Auth] Failed to read custom claims:", claimErr.message);
+          setIsAdminClaim(false);
+        }
         await loadUserProfile(user);
       } else {
         // Firebase has no active session. Check for an explicit offline demo session fallback.
@@ -211,9 +225,9 @@ export function AuthProvider({ children }) {
         if (savedDemo) {
           try {
             const parsed = JSON.parse(savedDemo);
-            if (parsed.user && parsed.profile) {
+            if (parsed.user && parsed.profile && parsed.profile.role !== "admin") {
               setCurrentUser({ ...parsed.user, isOfflineDemo: true });
-              setUserProfile({ ...parsed.profile, isOfflineDemo: true });
+              setUserProfile({ ...parsed.profile, role: "student", isOfflineDemo: true });
             } else {
               localStorage.removeItem("nextgen_demo_auth");
               setCurrentUser(null);
@@ -235,8 +249,6 @@ export function AuthProvider({ children }) {
     return unsubscribe;
   }, []);
 
-  const isAdmin = userProfile?.role === "admin" || currentUser?.email === "admin@nextgen.edu";
-
   const isFirebaseUser = Boolean(
     !loading &&
     currentUser &&
@@ -244,6 +256,9 @@ export function AuthProvider({ children }) {
     auth.currentUser.uid === currentUser.uid &&
     !currentUser.isOfflineDemo
   );
+
+  // Exclusive authority for administrator access: verified Firebase custom claim (admin: true)
+  const isAdmin = Boolean(!loading && isFirebaseUser && isAdminClaim);
 
   const value = {
     currentUser,

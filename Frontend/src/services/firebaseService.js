@@ -12,7 +12,6 @@ import {
   deleteDoc, 
   serverTimestamp 
 } from "firebase/firestore";
-import { signInWithEmailAndPassword } from "firebase/auth";
 import { httpsCallable } from "firebase/functions";
 import { auth, db, functions } from "../firebase/config";
 
@@ -197,16 +196,16 @@ export async function deleteDocument(collectionName, id) {
   return id;
 }
 
-// One-click Firestore Data Seeder (for examiner demonstrations)
+// One-click Firestore Data Seeder (requires an already-authenticated admin session)
 export async function seedFirestoreDatabase(onProgress) {
-  // Ensure the admin session is authenticated in Firebase Auth so Firestore security rules permit writes
-  if (!auth.currentUser || auth.currentUser.email !== "admin@nextgen.edu") {
-    if (onProgress) onProgress("Authenticating administrator with Firebase...");
-    try {
-      await signInWithEmailAndPassword(auth, "admin@nextgen.edu", "Admin@NextGen2026!");
-    } catch (authErr) {
-      console.warn("[Firestore Seeder] Admin auto-auth notice:", authErr.message);
-    }
+  if (!auth.currentUser) {
+    throw new Error("Firestore seeding requires an authenticated administrator session.");
+  }
+
+  if (onProgress) onProgress("Verifying administrator custom claims...");
+  const tokenResult = await auth.currentUser.getIdTokenResult();
+  if (tokenResult?.claims?.admin !== true) {
+    throw new Error("Firestore seeding requires verified administrator privileges (admin: true).");
   }
 
   const seeds = [
@@ -234,7 +233,7 @@ export async function seedFirestoreDatabase(onProgress) {
       } catch (err) {
         console.error(`Error seeding ${group.name}/${item.id}:`, err);
         if (err.code === "permission-denied" || err.message?.includes("insufficient permissions")) {
-          throw new Error(`Firestore permission denied: Seeding requires admin authentication (admin@nextgen.edu). Original error: ${err.message}`, { cause: err });
+          throw new Error(`Firestore permission denied: Seeding requires verified administrator privileges (admin: true). Original error: ${err.message}`, { cause: err });
         }
       }
     }

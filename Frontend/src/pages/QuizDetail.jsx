@@ -10,7 +10,8 @@ import {
   Award, 
   Lightbulb, 
   ArrowRight,
-  Sparkles
+  Sparkles,
+  Bookmark
 } from "lucide-react";
 import { getQuizById, submitQuizAnswersToServer } from "../services/firebaseService";
 import { useAuth } from "../context/AuthContext";
@@ -40,7 +41,7 @@ export default function QuizDetail() {
   const [isVerifiedResult, setIsVerifiedResult] = useState(false);
 
   const { isFirebaseUser } = useAuth();
-  const { applyVerifiedQuizResult, saveDemoQuizResult } = useProgress();
+  const { applyVerifiedQuizResult, saveDemoQuizResult, isBookmarked, toggleBookmark } = useProgress();
   const { addToast } = useToast();
 
   useEffect(() => {
@@ -171,6 +172,19 @@ export default function QuizDetail() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const bookmarked = isBookmarked(quiz.id);
+
+  const handleToggleBookmark = () => {
+    const state = toggleBookmark({
+      id: quiz.id,
+      type: "quiz",
+      title: quiz.title,
+      category: quiz.category,
+      link: `/quizzes/${quiz.id}`,
+    });
+    addToast(state ? "Quiz saved to bookmarks!" : "Removed from bookmarks.", "info");
+  };
+
   const percentage = Math.round((score / quiz.questions.length) * 100);
 
   return (
@@ -184,11 +198,20 @@ export default function QuizDetail() {
 
       {/* Header Banner */}
       <div className="card" style={{ marginBottom: "2rem" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
-          <span className="badge badge-purple">{quiz.category}</span>
-          <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
-            5 Diagnostic Questions
-          </span>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem", gap: "0.75rem", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+            <span className="badge badge-purple">{quiz.category}</span>
+            <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
+              {quiz.questions.length} Diagnostic Questions
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleToggleBookmark}
+            className={`btn btn-sm ${bookmarked ? "btn-primary" : "btn-secondary"}`}
+          >
+            <Bookmark size={15} /> {bookmarked ? "Bookmarked" : "Save Quiz"}
+          </button>
         </div>
         <h1 style={{ fontSize: "clamp(1.5rem, 3vw, 2rem)", marginBottom: "0.5rem" }}>{quiz.title}</h1>
         <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem" }}>{quiz.description}</p>

@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useProgress } from "../context/ProgressContext";
+import { sortBookmarksBySavedAt } from "../context/progressUtils";
 import { 
   Bookmark, 
   Trash2, 
@@ -18,9 +19,13 @@ export default function SavedContent() {
   const { bookmarks, toggleBookmark } = useProgress();
   const [filterType, setFilterType] = useState("all");
 
-  const filtered = filterType === "all"
-    ? bookmarks
-    : bookmarks.filter(b => b.type === filterType);
+  const filtered = sortBookmarksBySavedAt(
+    filterType === "all"
+      ? bookmarks
+      : bookmarks.filter(b => b.type === filterType)
+  );
+
+  const filterTypes = ["all", "component", "experiment", "project", "video", "lesson", "quiz", "resource"];
 
   return (
     <div className="container" style={{ padding: "2rem 1rem" }}>
@@ -37,16 +42,21 @@ export default function SavedContent() {
 
         {/* Filter Pills */}
         <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
-          {["all", "component", "experiment", "project", "video", "lesson"].map((type) => (
-            <button
-              key={type}
-              onClick={() => setFilterType(type)}
-              className={`btn btn-sm ${filterType === type ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ textTransform: "capitalize" }}
-            >
-              {type === "all" ? `All (${bookmarks.length})` : type}
-            </button>
-          ))}
+          {filterTypes.map((type) => {
+            const count = type === "all"
+              ? bookmarks.length
+              : bookmarks.filter((b) => b.type === type).length;
+            return (
+              <button
+                key={type}
+                onClick={() => setFilterType(type)}
+                className={`btn btn-sm ${filterType === type ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ textTransform: "capitalize" }}
+              >
+                {type === "all" ? `All (${count})` : `${type} (${count})`}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -78,6 +88,11 @@ export default function SavedContent() {
                 <h3 style={{ fontSize: "1.1rem", marginBottom: "0.5rem", color: "var(--text-main)" }}>
                   {item.title}
                 </h3>
+                {item.savedAt && (
+                  <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                    Saved {new Date(item.savedAt).toLocaleDateString()}
+                  </div>
+                )}
               </div>
 
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "1.25rem", paddingTop: "0.75rem", borderTop: "1px solid var(--border-subtle)" }}>

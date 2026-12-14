@@ -58,10 +58,10 @@ export default function Login() {
   const handleDemoAdmin = async () => {
     try {
       await loginAsDemo("admin");
-      addToast("Signed in as Demo Administrator.", "success");
+      addToast("Signed in as Administrator.", "success");
       navigate("/admin");
-    } catch {
-      navigate("/admin");
+    } catch (err) {
+      addToast(err?.message || "Administrator access requires a verified admin account.", "error");
     }
   };
 
