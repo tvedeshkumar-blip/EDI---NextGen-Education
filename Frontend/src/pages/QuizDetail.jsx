@@ -14,8 +14,8 @@ import {
   Bookmark
 } from "lucide-react";
 import { getQuizById, submitQuizAnswersToServer } from "../services/firebaseService";
-import { useAuth } from "../context/AuthContext";
-import { useProgress } from "../context/ProgressContext";
+import { useAuth } from "../context/authContextInstance";
+import { useProgress } from "../context/progressContextInstance";
 import { useToast } from "../context/ToastContext";
 import RelatedResources from "../components/common/RelatedResources";
 

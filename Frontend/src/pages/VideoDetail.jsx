@@ -12,7 +12,7 @@ import {
   Layers 
 } from "lucide-react";
 import { getVideoById } from "../services/firebaseService";
-import { useProgress } from "../context/ProgressContext";
+import { useProgress } from "../context/progressContextInstance";
 import { useToast } from "../context/ToastContext";
 import RelatedResources from "../components/common/RelatedResources";
 

@@ -1,8 +1,8 @@
 // NextGen Education - Student Engineering Dashboard
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
-import { useProgress } from "../context/ProgressContext";
+import { useAuth } from "../context/authContextInstance";
+import { useProgress } from "../context/progressContextInstance";
 import { computeDashboardStats } from "../context/progressUtils";
 import {
   getExperiments,

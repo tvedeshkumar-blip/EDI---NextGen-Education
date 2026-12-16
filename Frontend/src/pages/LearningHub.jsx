@@ -11,7 +11,7 @@ import {
   Bookmark 
 } from "lucide-react";
 import { learningTopics, learningCategories } from "../data/learningData";
-import { useProgress } from "../context/ProgressContext";
+import { useProgress } from "../context/progressContextInstance";
 
 export default function LearningHub() {
   const [selectedCategory, setSelectedCategory] = useState("ALL");

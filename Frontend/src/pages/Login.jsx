@@ -1,7 +1,7 @@
 // NextGen Education - Student & Faculty Login Page
 import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/authContextInstance";
 import { useToast } from "../context/ToastContext";
 import { Cpu, Lock, Mail, ArrowRight, UserCheck } from "lucide-react";
 

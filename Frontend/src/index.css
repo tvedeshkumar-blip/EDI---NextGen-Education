@@ -618,6 +618,30 @@ pre {
   border-bottom-color: var(--accent-cyan);
 }
 
+/* Visible Keyboard Focus Indicators (Accessibility) */
+a:focus-visible,
+button:focus-visible,
+[role="menuitem"]:focus-visible,
+.nav-link:focus-visible,
+.mobile-toggle:focus-visible,
+.tab-btn:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+/* Screen-reader-only utility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Empty States */
 .empty-state {
   text-align: center;

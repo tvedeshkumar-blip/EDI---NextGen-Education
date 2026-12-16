@@ -23,8 +23,8 @@ import {
   getProjects,
   getVideos,
   getQuizzes,
-  createDocument,
-  deleteDocument,
+  saveAdminContent,
+  deleteAdminContent,
   seedFirestoreDatabase
 } from "../services/firebaseService";
 import { useToast } from "../context/ToastContext";
@@ -42,8 +42,10 @@ export default function AdminDashboard() {
   const [seedingStatus, setSeedingStatus] = useState("");
   const [isSeeding, setIsSeeding] = useState(false);
 
-  // New item modal
+  // New item modal & mutation locks
   const [showAddModal, setShowAddModal] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletingKey, setDeletingKey] = useState(null);
   const [newCompData, setNewCompData] = useState({
     id: "",
     name: "",
@@ -107,40 +109,56 @@ export default function AdminDashboard() {
   };
 
   const handleDelete = async (collectionName, id) => {
+    const key = `${collectionName}:${id}`;
+    if (deletingKey === key) return;
     if (!window.confirm(`Are you sure you want to delete ${id} from ${collectionName}?`)) return;
 
+    setDeletingKey(key);
     try {
-      await deleteDocument(collectionName, id);
-      addToast(`Deleted ${id} successfully.`, "success");
+      await deleteAdminContent(collectionName, id);
+      addToast(`Deleted ${id} from ${collectionName} via secure backend.`, "success");
       loadAllData();
     } catch (err) {
       console.error("Delete error:", err);
-      addToast("Delete operation failed in Firestore.", "error");
+      addToast(err?.message || "Delete operation failed.", "error");
+    } finally {
+      setDeletingKey(null);
     }
   };
 
   const handleCreateComponent = async (e) => {
     e.preventDefault();
-    if (!newCompData.id || !newCompData.name) {
-      addToast("ID and Name are mandatory.", "warning");
+    if (isSaving) return;
+
+    const cleanId = newCompData.id.toLowerCase().trim();
+    if (!cleanId || !newCompData.name.trim() || !newCompData.shortDesc.trim() || !newCompData.purpose.trim() || !newCompData.workingPrinciple.trim()) {
+      addToast("ID, Name, Short Description, Purpose, and Working Principle are required.", "warning");
       return;
     }
 
+    setIsSaving(true);
     try {
-      await createDocument("components", newCompData.id.toLowerCase().trim(), {
+      await saveAdminContent("components", {
         ...newCompData,
+        id: cleanId,
+        name: newCompData.name.trim(),
+        shortDesc: newCompData.shortDesc.trim(),
+        purpose: newCompData.purpose.trim(),
+        workingPrinciple: newCompData.workingPrinciple.trim(),
         pinout: [{ pin: "Lead 1", name: "Anode", desc: "Terminal A" }, { pin: "Lead 2", name: "Cathode", desc: "Terminal B" }],
         specifications: { "Operating Voltage": "5V" },
         tags: ["custom", newCompData.category.toLowerCase()],
         related: { components: [], experiments: [], projects: [], videos: [], quizzes: [] }
       });
-      addToast(`Component ${newCompData.name} created!`, "success");
+      addToast(`Component ${newCompData.name.trim()} saved via secure backend!`, "success");
       setShowAddModal(false);
       setNewCompData({ id: "", name: "", category: "PASSIVE", partNumber: "", shortDesc: "", purpose: "", workingPrinciple: "" });
       loadAllData();
     } catch (err) {
       console.error("Create error:", err);
-      addToast("Failed to create component in Firestore.", "error");
+      addToast(err?.message || "Failed to save component.", "error");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -316,6 +334,7 @@ export default function AdminDashboard() {
                     <td style={{ padding: "0.75rem", textAlign: "right" }}>
                       <button
                         onClick={() => handleDelete("components", comp.id)}
+                        disabled={deletingKey === `components:${comp.id}`}
                         className="btn btn-danger btn-sm"
                         style={{ padding: "0.3rem 0.5rem" }}
                         title="Delete component"
@@ -356,6 +375,7 @@ export default function AdminDashboard() {
                     <td style={{ padding: "0.75rem", textAlign: "right" }}>
                       <button
                         onClick={() => handleDelete("experiments", exp.id)}
+                        disabled={deletingKey === `experiments:${exp.id}`}
                         className="btn btn-danger btn-sm"
                         style={{ padding: "0.3rem 0.5rem" }}
                         title="Delete experiment"
@@ -396,6 +416,7 @@ export default function AdminDashboard() {
                     <td style={{ padding: "0.75rem", textAlign: "right" }}>
                       <button
                         onClick={() => handleDelete("projects", proj.id)}
+                        disabled={deletingKey === `projects:${proj.id}`}
                         className="btn btn-danger btn-sm"
                         style={{ padding: "0.3rem 0.5rem" }}
                         title="Delete project"
@@ -436,6 +457,7 @@ export default function AdminDashboard() {
                     <td style={{ padding: "0.75rem", textAlign: "right" }}>
                       <button
                         onClick={() => handleDelete("videos", vid.id)}
+                        disabled={deletingKey === `videos:${vid.id}`}
                         className="btn btn-danger btn-sm"
                         style={{ padding: "0.3rem 0.5rem" }}
                         title="Delete video"
@@ -476,6 +498,7 @@ export default function AdminDashboard() {
                     <td style={{ padding: "0.75rem", textAlign: "right" }}>
                       <button
                         onClick={() => handleDelete("quizzes", qz.id)}
+                        disabled={deletingKey === `quizzes:${qz.id}`}
                         className="btn btn-danger btn-sm"
                         style={{ padding: "0.3rem 0.5rem" }}
                         title="Delete quiz"
@@ -535,6 +558,8 @@ export default function AdminDashboard() {
                     <option value="SENSORS">SENSORS</option>
                     <option value="BOARDS">BOARDS</option>
                     <option value="MODULES">MODULES</option>
+                    <option value="ELECTROMECHANICAL">ELECTROMECHANICAL</option>
+                    <option value="POWER">POWER</option>
                   </select>
                 </div>
 
@@ -551,22 +576,47 @@ export default function AdminDashboard() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Short Description</label>
+                <label className="form-label">Short Description *</label>
                 <textarea
                   className="form-textarea"
                   rows={2}
                   value={newCompData.shortDesc}
                   onChange={(e) => setNewCompData({ ...newCompData, shortDesc: e.target.value })}
                   placeholder="Brief summary of component role..."
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Primary Purpose *</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={newCompData.purpose}
+                  onChange={(e) => setNewCompData({ ...newCompData, purpose: e.target.value })}
+                  placeholder="e.g. Low-power switching and signal amplification"
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Working Principle *</label>
+                <textarea
+                  className="form-textarea"
+                  rows={2}
+                  value={newCompData.workingPrinciple}
+                  onChange={(e) => setNewCompData({ ...newCompData, workingPrinciple: e.target.value })}
+                  placeholder="Explain how the component operates..."
+                  required
                 />
               </div>
 
               <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end", marginTop: "1.5rem" }}>
-                <button type="button" onClick={() => setShowAddModal(false)} className="btn btn-secondary">
+                <button type="button" onClick={() => setShowAddModal(false)} className="btn btn-secondary" disabled={isSaving}>
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-primary">
-                  Save Component to Firestore
+                <button type="submit" className="btn btn-primary" disabled={isSaving}>
+                  {isSaving ? "Saving..." : "Save Component"}
                 </button>
               </div>
             </form>

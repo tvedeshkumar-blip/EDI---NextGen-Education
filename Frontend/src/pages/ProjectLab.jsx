@@ -11,7 +11,7 @@ import {
   Layers 
 } from "lucide-react";
 import { projectsData } from "../data/projectsData";
-import { useProgress } from "../context/ProgressContext";
+import { useProgress } from "../context/progressContextInstance";
 
 const difficulties = ["ALL", "BEGINNER", "INTERMEDIATE", "ADVANCED"];
 

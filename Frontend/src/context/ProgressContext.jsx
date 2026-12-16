@@ -2,8 +2,9 @@
 // Tracks real learning progress across experiments, projects, lessons, videos, and quizzes.
 // Syncs to Firestore progress collection with automatic local storage backup.
 
-import React, { createContext, useContext, useState, useEffect, useRef } from "react";
-import { useAuth } from "./AuthContext";
+import React, { useState, useEffect, useRef } from "react";
+import { useAuth } from "./authContextInstance";
+import { ProgressContext } from "./progressContextInstance";
 import { collection, doc, getDoc, getDocs, query, setDoc, where, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase/config";
 import {
@@ -16,39 +17,53 @@ import {
   mergeQuizResultsHistory,
 } from "./progressUtils";
 
-const ProgressContext = createContext();
-
-export function useProgress() {
-  return useContext(ProgressContext);
+function loadInitialSessionState(currentUser, isFirebaseUser) {
+  if (!currentUser?.uid) {
+    return normalizeProgressState(EMPTY_PROGRESS_STATE);
+  }
+  const storageKey = `nextgen_progress_${currentUser.uid}`;
+  let parsedCache = null;
+  const localSaved = localStorage.getItem(storageKey);
+  if (localSaved) {
+    try {
+      parsedCache = JSON.parse(localSaved);
+    } catch (e) {
+      console.warn("[Progress] Failed to parse local progress cache:", e.message);
+    }
+  }
+  const isOfflineDemo = Boolean(!isFirebaseUser && currentUser.isOfflineDemo);
+  return resolveInitialProgress({
+    cachedData: parsedCache,
+    isOfflineDemo,
+  });
 }
 
-export function ProgressProvider({ children }) {
-  const { currentUser, isFirebaseUser } = useAuth();
+function ProgressSessionProvider({ children, currentUser, isFirebaseUser }) {
+  const [progressState, setProgressState] = useState(() =>
+    loadInitialSessionState(currentUser, isFirebaseUser)
+  );
+  const {
+    completedExperiments,
+    completedProjects,
+    completedLessons,
+    watchedVideos,
+    quizResults,
+    quizActivity,
+    bookmarks,
+    recentActivity,
+  } = progressState;
 
-  const [completedExperiments, setCompletedExperiments] = useState(EMPTY_PROGRESS_STATE.completedExperiments);
-  const [completedProjects, setCompletedProjects] = useState(EMPTY_PROGRESS_STATE.completedProjects);
-  const [completedLessons, setCompletedLessons] = useState(EMPTY_PROGRESS_STATE.completedLessons);
-  const [watchedVideos, setWatchedVideos] = useState(EMPTY_PROGRESS_STATE.watchedVideos);
-  const [quizResults, setQuizResults] = useState(EMPTY_PROGRESS_STATE.quizResults);
-  const [quizActivity, setQuizActivity] = useState(EMPTY_PROGRESS_STATE.quizActivity);
-  const [bookmarks, setBookmarks] = useState(EMPTY_PROGRESS_STATE.bookmarks);
-  const [recentActivity, setRecentActivity] = useState(EMPTY_PROGRESS_STATE.recentActivity);
-  const [progressLoaded, setProgressLoaded] = useState(false);
+  const [progressLoaded, setProgressLoaded] = useState(
+    () => !currentUser?.uid || !isFirebaseUser
+  );
 
   // Ref always mirrors the latest state so rapid/consecutive updates never suffer from stale closures
-  const progressRef = useRef(normalizeProgressState(EMPTY_PROGRESS_STATE));
+  const progressRef = useRef(progressState);
 
   const applyStateToContext = (nextState) => {
     const normalized = normalizeProgressState(nextState);
     progressRef.current = normalized;
-    setCompletedExperiments(normalized.completedExperiments);
-    setCompletedProjects(normalized.completedProjects);
-    setCompletedLessons(normalized.completedLessons);
-    setWatchedVideos(normalized.watchedVideos);
-    setQuizResults(normalized.quizResults);
-    setQuizActivity(normalized.quizActivity);
-    setBookmarks(normalized.bookmarks);
-    setRecentActivity(normalized.recentActivity);
+    setProgressState(normalized);
     return normalized;
   };
 
@@ -61,94 +76,68 @@ export function ProgressProvider({ children }) {
     }
   };
 
-  // Load progress from local cache and Firestore on user change
+  // Fetch authoritative cloud progress for verified Firebase sessions
   useEffect(() => {
-    if (!currentUser?.uid) {
-      applyStateToContext(EMPTY_PROGRESS_STATE);
-      setProgressLoaded(true);
+    if (!(currentUser?.uid && isFirebaseUser && auth.currentUser && auth.currentUser.uid === currentUser.uid)) {
       return;
     }
 
-    setProgressLoaded(false);
-    const storageKey = `nextgen_progress_${currentUser.uid}`;
-    let parsedCache = null;
-    const localSaved = localStorage.getItem(storageKey);
-    if (localSaved) {
+    let isMounted = true;
+    async function loadCloudProgress() {
       try {
-        parsedCache = JSON.parse(localSaved);
-      } catch (e) {
-        console.warn("[Progress] Failed to parse local progress cache:", e.message);
-      }
-    }
+        const docRef = doc(db, "progress", currentUser.uid);
+        const quizResultsQuery = query(
+          collection(db, "quizResults"),
+          where("userId", "==", currentUser.uid)
+        );
+        const [docSnap, quizSnap] = await Promise.all([
+          getDoc(docRef),
+          getDocs(quizResultsQuery).catch(() => null),
+        ]);
 
-    const isOfflineDemo = Boolean(!isFirebaseUser && currentUser.isOfflineDemo);
-    const initialState = resolveInitialProgress({
-      cachedData: parsedCache,
-      isOfflineDemo,
-    });
-    applyStateToContext(initialState);
-
-    // Fetch authoritative cloud progress if user has a verified Firebase session
-    if (isFirebaseUser && auth.currentUser && auth.currentUser.uid === currentUser.uid) {
-      let isMounted = true;
-      async function loadCloudProgress() {
-        try {
-          const docRef = doc(db, "progress", currentUser.uid);
-          const quizResultsQuery = query(
-            collection(db, "quizResults"),
-            where("userId", "==", currentUser.uid)
-          );
-          const [docSnap, quizSnap] = await Promise.all([
-            getDoc(docRef),
-            getDocs(quizResultsQuery).catch(() => null),
-          ]);
-
-          const collectionAttempts = [];
-          if (quizSnap && !quizSnap.empty) {
-            quizSnap.forEach((attemptDoc) => {
-              collectionAttempts.push({
-                ...attemptDoc.data(),
-                verified: true,
-              });
+        const collectionAttempts = [];
+        if (quizSnap && !quizSnap.empty) {
+          quizSnap.forEach((attemptDoc) => {
+            collectionAttempts.push({
+              ...attemptDoc.data(),
+              verified: true,
             });
-          }
+          });
+        }
 
-          if (docSnap.exists() && isMounted) {
-            const cloudState = normalizeProgressState(docSnap.data());
-            const mergedQuizResults = mergeQuizResultsHistory(
-              collectionAttempts,
-              cloudState.quizResults
-            );
-            const fullCloudState = {
-              ...cloudState,
-              quizResults: mergedQuizResults,
-            };
-            applyStateToContext(fullCloudState);
-            writeLocalCache(currentUser.uid, fullCloudState);
-          } else if (isMounted) {
-            const mergedQuizResults = mergeQuizResultsHistory(collectionAttempts, []);
-            const cleanState = {
-              ...progressRef.current,
-              quizResults: mergedQuizResults,
-              quizActivity: [],
-            };
-            applyStateToContext(cleanState);
-          }
-        } catch (err) {
-          console.warn("[Progress] Firestore read fallback to local cache:", err.message);
-        } finally {
-          if (isMounted) {
-            setProgressLoaded(true);
-          }
+        if (docSnap.exists() && isMounted) {
+          const cloudState = normalizeProgressState(docSnap.data());
+          const mergedQuizResults = mergeQuizResultsHistory(
+            collectionAttempts,
+            cloudState.quizResults
+          );
+          const fullCloudState = {
+            ...cloudState,
+            quizResults: mergedQuizResults,
+          };
+          applyStateToContext(fullCloudState);
+          writeLocalCache(currentUser.uid, fullCloudState);
+        } else if (isMounted) {
+          const mergedQuizResults = mergeQuizResultsHistory(collectionAttempts, []);
+          const cleanState = {
+            ...progressRef.current,
+            quizResults: mergedQuizResults,
+            quizActivity: [],
+          };
+          applyStateToContext(cleanState);
+        }
+      } catch (err) {
+        console.warn("[Progress] Firestore read fallback to local cache:", err.message);
+      } finally {
+        if (isMounted) {
+          setProgressLoaded(true);
         }
       }
-      loadCloudProgress();
-      return () => {
-        isMounted = false;
-      };
     }
-
-    setProgressLoaded(true);
+    loadCloudProgress();
+    return () => {
+      isMounted = false;
+    };
   }, [currentUser, isFirebaseUser]);
 
   // Sync state to local storage and Firestore (excluding server-managed quiz fields)
@@ -353,5 +342,20 @@ export function ProgressProvider({ children }) {
     <ProgressContext.Provider value={value}>
       {children}
     </ProgressContext.Provider>
+  );
+}
+
+export function ProgressProvider({ children }) {
+  const { currentUser, isFirebaseUser } = useAuth();
+  const sessionKey = `${currentUser?.uid || "guest"}:${isFirebaseUser ? "fb" : "demo"}`;
+
+  return (
+    <ProgressSessionProvider
+      key={sessionKey}
+      currentUser={currentUser}
+      isFirebaseUser={isFirebaseUser}
+    >
+      {children}
+    </ProgressSessionProvider>
   );
 }

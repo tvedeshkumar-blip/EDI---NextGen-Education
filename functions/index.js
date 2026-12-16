@@ -4,7 +4,10 @@ const {setGlobalOptions} = require("firebase-functions");
 const {onCall} = require("firebase-functions/v2/https");
 const {admin} = require("./src/config/firebase");
 const secureLogger = require("./src/utils/logger");
-const {checkRateLimit} = require("./src/middleware/rateLimiter");
+const {
+  buildRateLimitKey,
+  checkRateLimit,
+} = require("./src/middleware/rateLimiter");
 const authMiddleware = require("./src/middleware/auth");
 const errorUtils = require("./src/utils/errors");
 const {
@@ -24,7 +27,7 @@ setGlobalOptions({maxInstances: 10});
  */
 exports.healthCheck = onCall(async (request) => {
   const callerId = request.auth ? request.auth.uid : "unauthenticated";
-  checkRateLimit(callerId, 60, 60000);
+  checkRateLimit(buildRateLimitKey("healthCheck", request), 60, 60000);
 
   secureLogger.info("Backend foundation health check executed", {
     callerId,
@@ -43,8 +46,7 @@ exports.healthCheck = onCall(async (request) => {
  * Strictly verifies admin custom claim (token.admin === true) and schema.
  */
 exports.adminSaveContent = onCall(async (request) => {
-  const callerId = request.auth ? request.auth.uid : "unauthenticated";
-  checkRateLimit(callerId, 30, 60000);
+  checkRateLimit(buildRateLimitKey("adminSaveContent", request), 30, 60000);
   return await saveEducationalContent(request);
 });
 
@@ -53,8 +55,7 @@ exports.adminSaveContent = onCall(async (request) => {
  * Strictly verifies admin custom claim (token.admin === true).
  */
 exports.adminDeleteContent = onCall(async (request) => {
-  const callerId = request.auth ? request.auth.uid : "unauthenticated";
-  checkRateLimit(callerId, 30, 60000);
+  checkRateLimit(buildRateLimitKey("adminDeleteContent", request), 30, 60000);
   return await deleteEducationalContent(request);
 });
 
@@ -63,8 +64,7 @@ exports.adminDeleteContent = onCall(async (request) => {
  * Enforces auth, answer-key privacy, and duplicate attempt protection.
  */
 exports.submitQuizAnswers = onCall(async (request) => {
-  const callerId = request.auth ? request.auth.uid : "unauthenticated";
-  checkRateLimit(callerId, 20, 60000);
+  checkRateLimit(buildRateLimitKey("submitQuizAnswers", request), 20, 60000);
   return await submitQuizAnswersHandler(request);
 });
 

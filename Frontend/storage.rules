@@ -1,23 +1,49 @@
-
 rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
 
-    // Allow authenticated users to access only their own files.
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Exclusive authority for administrator access: verified custom claim admin: true
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.admin == true;
+    }
+
+    // Restrict student uploads to safe image/PDF types and <= 5 MB
+    function isValidUserUpload() {
+      return request.resource != null
+             && request.resource.size > 0
+             && request.resource.size <= 5 * 1024 * 1024
+             && request.resource.contentType != null
+             && request.resource.contentType.matches('^(image/(jpeg|png|webp|gif)|application/pdf)$');
+    }
+
+    // Restrict admin uploads to safe educational asset types and <= 20 MB
+    function isValidAdminUpload() {
+      return request.resource != null
+             && request.resource.size > 0
+             && request.resource.size <= 20 * 1024 * 1024
+             && request.resource.contentType != null
+             && request.resource.contentType.matches('^(image/(jpeg|png|webp|gif)|application/pdf|text/plain|application/json)$');
+    }
+
+    // Student/user private files: owner-scoped with strict type and size validation
     match /users/{userId}/{allPaths=**} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == userId;
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidUserUpload();
     }
 
-    // Allow authorized administrators to access admin resources.
+    // Administrator resources: custom-claim admin: true only
     match /admin/{allPaths=**} {
-      allow read, write: if request.auth != null
-                         && (
-                           request.auth.token.role == 'admin'
-                           || request.auth.token.email == 'admin@nextgen.edu'
-                         );
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && isValidAdminUpload();
     }
-
   }
 }

@@ -325,6 +325,81 @@ describe("Phase 4: Secure Quiz Backend (Mocked Unit Tests)", () => {
       assert.equal(progress.quizResults.length, 1);
       assert.equal(progress.quizActivity.length, 1);
     });
+
+    it("should keep all attempts across quizzes and legacy", async () => {
+      const db = createMockDb();
+      const {publicQuiz, answerKey} = splitQuizData(SAMPLE_QUIZ);
+      const secondQuiz = {
+        ...SAMPLE_QUIZ,
+        id: "quiz-second",
+        title: "Second Quiz",
+      };
+      const splitSecond = splitQuizData(secondQuiz);
+
+      db._store.set("quizzes/quiz-sample", publicQuiz);
+      db._store.set("quizAnswerKeys/quiz-sample", answerKey);
+      db._store.set("quizzes/quiz-second", splitSecond.publicQuiz);
+      db._store.set("quizAnswerKeys/quiz-second", splitSecond.answerKey);
+
+      // Seed legacy progress entry without attemptId
+      db._store.set("progress/student-hist", {
+        userId: "student-hist",
+        quizResults: [
+          {
+            quizId: "quiz-legacy",
+            title: "Legacy Quiz",
+            score: 4,
+            total: 5,
+            percentage: 80,
+            date: "2026-09-01",
+            verified: true,
+          },
+        ],
+        quizActivity: [],
+      });
+
+      // Attempt 1 on quiz-sample (partial: 1/2)
+      await submitQuizAnswersHandler({
+        auth: {uid: "student-hist", token: {}},
+        data: {
+          quizId: "quiz-sample",
+          attemptId: "attempt-hist-1",
+          answers: {"q-1": 1, "q-2": 1},
+        },
+      }, {db, serverTimestamp: () => "TS1"});
+
+      // Attempt 2 on same quiz-sample (all correct: 2/2)
+      await submitQuizAnswersHandler({
+        auth: {uid: "student-hist", token: {}},
+        data: {
+          quizId: "quiz-sample",
+          attemptId: "attempt-hist-2",
+          answers: {"q-1": 1, "q-2": 0},
+        },
+      }, {db, serverTimestamp: () => "TS2"});
+
+      // Attempt 3 on a different quiz-second
+      await submitQuizAnswersHandler({
+        auth: {uid: "student-hist", token: {}},
+        data: {
+          quizId: "quiz-second",
+          attemptId: "attempt-hist-3",
+          answers: {"q-1": 0, "q-2": 1},
+        },
+      }, {db, serverTimestamp: () => "TS3"});
+
+      const progress = db._store.get("progress/student-hist");
+      assert.equal(progress.quizResults.length, 4);
+      assert.deepEqual(
+          progress.quizResults.map((r) => r.attemptId || r.quizId),
+          ["attempt-hist-3", "attempt-hist-2", "attempt-hist-1", "quiz-legacy"],
+      );
+      assert.equal(progress.quizResults[1].score, 2);
+      assert.equal(progress.quizResults[2].score, 1);
+      assert.ok(db._store.has("quizResults/student-hist_attempt-hist-1"));
+      assert.ok(db._store.has("quizResults/student-hist_attempt-hist-2"));
+      assert.ok(db._store.has("quizResults/student-hist_attempt-hist-3"));
+    });
   });
 
   describe("Atomic Admin Quiz Save & Delete", () => {

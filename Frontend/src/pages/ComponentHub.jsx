@@ -10,7 +10,7 @@ import {
   SlidersHorizontal 
 } from "lucide-react";
 import { componentsData } from "../data/componentsData";
-import { useProgress } from "../context/ProgressContext";
+import { useProgress } from "../context/progressContextInstance";
 
 const categories = ["ALL", "PASSIVE", "SEMICONDUCTORS", "ICs", "SENSORS", "BOARDS", "MODULES"];
 

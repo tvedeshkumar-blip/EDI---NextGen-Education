@@ -11,7 +11,7 @@ import {
   Tv 
 } from "lucide-react";
 import { videosData } from "../data/videosData";
-import { useProgress } from "../context/ProgressContext";
+import { useProgress } from "../context/progressContextInstance";
 
 const categories = ["ALL", "ELECTRONICS FUNDAMENTALS", "ANALOG ELECTRONICS", "SEMICONDUCTORS", "ICs & ANALOG", "POWER SUPPLIES", "ROBOTICS & EMBEDDED", "SENSORS & ANALOG", "IoT & WIRELESS"];
 

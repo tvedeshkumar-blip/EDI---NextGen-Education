@@ -11,7 +11,7 @@ import {
   BarChart3 
 } from "lucide-react";
 import { quizzesData } from "../data/quizzesData";
-import { useProgress } from "../context/ProgressContext";
+import { useProgress } from "../context/progressContextInstance";
 
 export default function QuizSystem() {
   const [search, setSearch] = useState("");

@@ -80,28 +80,17 @@ function evaluateQuizAnswerKeysRules() {
 }
 
 /**
- * Verification of /bookmarks/{bookmarkId} rules
+ * Verification of /bookmarks/{bookmarkId} rules (legacy unused collection: denied)
  */
-function evaluateOwnerScopedRules({ operation, auth, existingResourceData, newResourceData }) {
-  const isAuthenticated = auth !== null && auth.uid !== undefined;
-
-  if (operation === "read") {
-    return isAuthenticated && existingResourceData?.userId === auth.uid;
-  }
-  if (operation === "create") {
-    return isAuthenticated && newResourceData?.userId === auth.uid;
-  }
-  if (operation === "update") {
-    return (
-      isAuthenticated &&
-      existingResourceData?.userId === auth.uid &&
-      newResourceData?.userId === auth.uid
-    );
-  }
-  if (operation === "delete") {
-    return isAuthenticated && existingResourceData?.userId === auth.uid;
-  }
+function evaluateLegacyBookmarksRules() {
   return false;
+}
+
+/**
+ * Verification of /admins/{userId} rules (strictly admin: true custom claim)
+ */
+function evaluateAdminsRules({ auth }) {
+  return auth !== null && auth.uid !== undefined && auth.token?.admin === true;
 }
 
 /**
@@ -280,23 +269,15 @@ describe("Firestore Security Rules Verification", () => {
     });
   });
 
-  describe("Scenario 6: QuizResults, AnswerKeys, Progress Quiz Protection & Bookmarks", () => {
-    it("should allow owner to read their bookmark", () => {
-      const allowed = evaluateOwnerScopedRules({
-        operation: "read",
-        auth: studentAuth,
-        existingResourceData: { userId: studentUid, itemId: "esp32" }
-      });
-      assert.equal(allowed, true);
+  describe("Scenario 6: QuizResults, AnswerKeys, Progress Quiz Protection & Legacy Bookmarks", () => {
+    it("should deny all client reads and writes to legacy /bookmarks/{id} collection", () => {
+      assert.equal(evaluateLegacyBookmarksRules({ operation: "read", auth: studentAuth }), false);
+      assert.equal(evaluateLegacyBookmarksRules({ operation: "create", auth: studentAuth }), false);
     });
 
-    it("should deny other users from reading bookmark", () => {
-      const allowed = evaluateOwnerScopedRules({
-        operation: "read",
-        auth: otherStudentAuth,
-        existingResourceData: { userId: studentUid, itemId: "esp32" }
-      });
-      assert.equal(allowed, false);
+    it("should deny non-admin students from reading /admins/{uid} while allowing verified admins", () => {
+      assert.equal(evaluateAdminsRules({ auth: studentAuth }), false);
+      assert.equal(evaluateAdminsRules({ auth: { uid: "real-admin", token: { admin: true } } }), true);
     });
 
     it("should allow owner to read their verified quizResult but deny client writes", () => {

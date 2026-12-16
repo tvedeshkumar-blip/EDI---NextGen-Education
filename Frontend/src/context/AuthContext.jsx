@@ -2,7 +2,7 @@
 // Integrates Firebase Authentication & Firestore User Profiles with role enforcement (student vs admin)
 // Includes demo credentials for seamless EDI demonstration.
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   onAuthStateChanged, 
   signInWithEmailAndPassword, 
@@ -12,12 +12,7 @@ import {
 } from "firebase/auth";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase/config";
-
-const AuthContext = createContext();
-
-export function useAuth() {
-  return useContext(AuthContext);
-}
+import { AuthContext } from "./authContextInstance";
 
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);

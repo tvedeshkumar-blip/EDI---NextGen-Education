@@ -97,16 +97,14 @@ service cloud.firestore {
       allow write: if false;
     }
     
+    // Legacy unused bookmarks collection (bookmarks live in progress/{uid}.bookmarks); deny client access
     match /bookmarks/{bookmarkId} {
-      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid;
-      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow read, write: if false;
     }
-    
-    // Admin list
+
+    // Admin registry: strictly restricted to verified admins (admin: true custom claim)
     match /admins/{userId} {
-      allow read: if isAuthenticated();
+      allow read: if isAdmin();
       allow write: if isAdmin();
     }
   }

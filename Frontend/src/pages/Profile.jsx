@@ -1,7 +1,7 @@
 // NextGen Education - Student Profile & Academic Record
 import React, { useState } from "react";
-import { useAuth } from "../context/AuthContext";
-import { useProgress } from "../context/ProgressContext";
+import { useAuth } from "../context/authContextInstance";
+import { useProgress } from "../context/progressContextInstance";
 import { useToast } from "../context/ToastContext";
 import { 
   User, 

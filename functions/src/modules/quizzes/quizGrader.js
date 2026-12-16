@@ -284,7 +284,7 @@ async function submitQuizAnswersHandler(request, deps = {}) {
     };
     const updatedQuizResults = [
       summaryEntry,
-      ...prevResults.filter((item) => item.quizId !== quizId),
+      ...prevResults.filter((item) => item && item.attemptId !== attemptId),
     ];
 
     const prevActivity = Array.isArray(existingProgress.quizActivity) ?

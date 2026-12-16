@@ -1,7 +1,7 @@
 // NextGen Education - Student Registration Page
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/authContextInstance";
 import { useToast } from "../context/ToastContext";
 import { Cpu, Lock, Mail, User, GraduationCap, Building2, ArrowRight } from "lucide-react";
 

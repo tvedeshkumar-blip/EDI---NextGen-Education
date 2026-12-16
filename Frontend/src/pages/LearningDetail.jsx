@@ -14,7 +14,7 @@ import {
   FileCode2
 } from "lucide-react";
 import { getLearningTopicById } from "../services/firebaseService";
-import { useProgress } from "../context/ProgressContext";
+import { useProgress } from "../context/progressContextInstance";
 import { useToast } from "../context/ToastContext";
 import RelatedResources from "../components/common/RelatedResources";
 

@@ -10,7 +10,7 @@ import {
   Layers 
 } from "lucide-react";
 import { experimentsData } from "../data/experimentsData";
-import { useProgress } from "../context/ProgressContext";
+import { useProgress } from "../context/progressContextInstance";
 
 const difficulties = ["ALL", "BEGINNER", "INTERMEDIATE", "ADVANCED"];
 

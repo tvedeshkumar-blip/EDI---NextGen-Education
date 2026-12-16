@@ -8,8 +8,6 @@ import {
   getDocs, 
   getDoc, 
   setDoc, 
-  updateDoc, 
-  deleteDoc, 
   serverTimestamp 
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
@@ -168,32 +166,31 @@ export async function getExperts() {
 }
 
 // ==============================================================
-// Admin CRUD Operations
+// Admin CRUD Operations (Secured via Cloud Functions)
 // ==============================================================
 
+export async function saveAdminContent(collectionName, data) {
+  const adminSaveContent = httpsCallable(functions, "adminSaveContent");
+  const response = await adminSaveContent({ collectionName, data });
+  return response.data;
+}
+
+export async function deleteAdminContent(collectionName, id) {
+  const adminDeleteContent = httpsCallable(functions, "adminDeleteContent");
+  const response = await adminDeleteContent({ collectionName, id });
+  return response.data;
+}
+
 export async function createDocument(collectionName, id, data) {
-  const docRef = doc(db, collectionName, id);
-  await setDoc(docRef, {
-    ...data,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp()
-  });
-  return { id, ...data };
+  return await saveAdminContent(collectionName, { ...data, id });
 }
 
 export async function updateDocument(collectionName, id, data) {
-  const docRef = doc(db, collectionName, id);
-  await updateDoc(docRef, {
-    ...data,
-    updatedAt: serverTimestamp()
-  });
-  return { id, ...data };
+  return await saveAdminContent(collectionName, { ...data, id });
 }
 
 export async function deleteDocument(collectionName, id) {
-  const docRef = doc(db, collectionName, id);
-  await deleteDoc(docRef);
-  return id;
+  return await deleteAdminContent(collectionName, id);
 }
 
 // One-click Firestore Data Seeder (requires an already-authenticated admin session)
@@ -224,11 +221,16 @@ export async function seedFirestoreDatabase(onProgress) {
     if (onProgress) onProgress(`Seeding ${group.name}...`);
     for (const item of group.data) {
       try {
-        const docRef = doc(db, group.name, item.id);
-        await setDoc(docRef, {
-          ...item,
-          seededAt: serverTimestamp()
-        }, { merge: true });
+        if (group.name === "quizzes") {
+          // Route quizzes through adminSaveContent so public quizzes and private quizAnswerKeys stay separated
+          await saveAdminContent("quizzes", item);
+        } else {
+          const docRef = doc(db, group.name, item.id);
+          await setDoc(docRef, {
+            ...item,
+            seededAt: serverTimestamp()
+          }, { merge: true });
+        }
         totalSeeded++;
       } catch (err) {
         console.error(`Error seeding ${group.name}/${item.id}:`, err);

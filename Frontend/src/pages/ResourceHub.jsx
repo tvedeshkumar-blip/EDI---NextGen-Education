@@ -10,7 +10,7 @@ import {
   Bookmark
 } from "lucide-react";
 import { resourcesData } from "../data/resourcesData";
-import { useProgress } from "../context/ProgressContext";
+import { useProgress } from "../context/progressContextInstance";
 import { useToast } from "../context/ToastContext";
 
 export default function ResourceHub() {
