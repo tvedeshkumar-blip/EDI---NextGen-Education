@@ -51,7 +51,7 @@ export default function ForgotPassword() {
         </div>
 
         {error && (
-          <div style={{
+          <div role="alert" style={{
             background: "rgba(244, 63, 94, 0.15)",
             border: "1px solid rgba(244, 63, 94, 0.3)",
             borderRadius: "var(--radius-md)",
@@ -65,7 +65,7 @@ export default function ForgotPassword() {
         )}
 
         {message && (
-          <div style={{
+          <div role="status" style={{
             background: "rgba(16, 185, 129, 0.15)",
             border: "1px solid rgba(16, 185, 129, 0.3)",
             borderRadius: "var(--radius-md)",
@@ -80,9 +80,10 @@ export default function ForgotPassword() {
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="form-label">Registered Email</label>
+            <label htmlFor="forgot-email" className="form-label">Registered Email</label>
             <div style={{ position: "relative" }}>
               <input
+                id="forgot-email"
                 type="email"
                 className="form-input"
                 placeholder="student@college.edu"

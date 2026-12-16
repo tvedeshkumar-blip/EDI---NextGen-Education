@@ -34,8 +34,8 @@ export default function Login() {
     } catch (err) {
       console.error("Login failed:", err);
       setError(
-        err.code === "auth/invalid-credential" 
-          ? "Invalid email or password combination." 
+        err.code === "auth/invalid-credential"
+          ? "Invalid email or password combination."
           : err.message || "Failed to log in."
       );
       addToast("Authentication failed. Please check credentials.", "error");
@@ -69,24 +69,25 @@ export default function Login() {
         </div>
 
         {error && (
-          <div style={{
-            background: "rgba(244, 63, 94, 0.15)",
-            border: "1px solid rgba(244, 63, 94, 0.3)",
-            borderRadius: "var(--radius-md)",
-            padding: "0.75rem 1rem",
-            color: "#fb7185",
-            fontSize: "0.88rem",
-            marginBottom: "1.5rem"
-          }}>
+          < div role="alert" style={{
+              background: "rgba(244, 63, 94, 0.15)",
+              border: "1px solid rgba(244, 63, 94, 0.3)",
+              borderRadius: "var(--radius-md)",
+              padding: "0.75rem 1rem",
+              color: "#fb7185",
+              fontSize: "0.88rem",
+              marginBottom: "1.5rem"
+            }}>
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="form-label">Email Address</label>
+            <label htmlFor="login-email" className="form-label">Email Address</label>
             <div style={{ position: "relative" }}>
               <input
+                id="login-email"
                 type="email"
                 className="form-input"
                 placeholder="student@college.edu"
@@ -101,11 +102,12 @@ export default function Login() {
 
           <div className="form-group">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <label className="form-label">Password</label>
+              <label htmlFor="login-password" className="form-label">Password</label>
               <Link to="/forgot-password" style={{ fontSize: "0.8rem" }}>Forgot?</Link>
             </div>
             <div style={{ position: "relative" }}>
               <input
+                id="login-password"
                 type="password"
                 className="form-input"
                 placeholder="••••••••"

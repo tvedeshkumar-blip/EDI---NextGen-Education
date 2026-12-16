@@ -111,7 +111,7 @@ export default function Profile() {
               />
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+            <div className="grid-form-2">
               <div className="form-group">
                 <label className="form-label">Department</label>
                 <input

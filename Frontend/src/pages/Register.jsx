@@ -82,7 +82,7 @@ export default function Register() {
         </div>
 
         {error && (
-          <div style={{
+          <div role="alert" style={{
             background: "rgba(244, 63, 94, 0.15)",
             border: "1px solid rgba(244, 63, 94, 0.3)",
             borderRadius: "var(--radius-md)",
@@ -150,7 +150,7 @@ export default function Register() {
           </div>
 
           {/* Department & Year (Grid) */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+          <div className="grid-form-2">
             <div className="form-group">
               <label className="form-label">Department</label>
               <select name="department" className="form-select" value={formData.department} onChange={handleChange}>
@@ -176,7 +176,7 @@ export default function Register() {
           </div>
 
           {/* Password & Confirm Password */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+          <div className="grid-form-2">
             <div className="form-group">
               <label className="form-label">Password *</label>
               <div style={{ position: "relative" }}>

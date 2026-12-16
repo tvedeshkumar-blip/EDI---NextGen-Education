@@ -140,7 +140,7 @@ export default function ProjectDetail() {
         </p>
 
         {/* Problem Statement & Objective Grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: "1rem" }}>
           <div style={{ padding: "1rem", background: "rgba(244, 63, 94, 0.05)", borderLeft: "3px solid #f43f5e", borderRadius: "var(--radius-sm)" }}>
             <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#fb7185", textTransform: "uppercase" }}>REAL-WORLD PROBLEM STATEMENT</div>
             <p style={{ fontSize: "0.9rem", color: "var(--text-main)", marginTop: "0.25rem" }}>{project.problemStatement}</p>
@@ -276,7 +276,7 @@ export default function ProjectDetail() {
       </div>
 
       {/* Testing Methodology & Expected Output */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "1.5rem", marginBottom: "2rem" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: "1.5rem", marginBottom: "2rem" }}>
         <div className="card">
           <h3 style={{ fontSize: "1.15rem", marginBottom: "0.6rem", color: "var(--accent-cyan)" }}>
             Expected System Output
@@ -330,7 +330,7 @@ export default function ProjectDetail() {
       </div>
 
       {/* Applications & Safety */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "1.5rem", marginBottom: "2.5rem" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: "1.5rem", marginBottom: "2.5rem" }}>
         <div className="card">
           <h3 style={{ fontSize: "1.15rem", marginBottom: "0.6rem", color: "var(--accent-purple)" }}>
             Industrial & Commercial Applications

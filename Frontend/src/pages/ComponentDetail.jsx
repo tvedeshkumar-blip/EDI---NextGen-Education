@@ -138,7 +138,7 @@ export default function ComponentDetail() {
       </div>
 
       {/* Purpose & Working Principle */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "1.5rem", marginBottom: "2rem" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: "1.5rem", marginBottom: "2rem" }}>
         <div className="card">
           <h3 style={{ fontSize: "1.15rem", marginBottom: "0.6rem", display: "flex", alignItems: "center", gap: "0.4rem" }}>
             <Zap size={18} color="var(--accent-amber)" /> Primary Circuit Purpose
@@ -216,7 +216,7 @@ export default function ComponentDetail() {
       </div>
 
       {/* How to Use & Example Circuit */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "1.5rem", marginBottom: "2rem" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: "1.5rem", marginBottom: "2rem" }}>
         <div className="card">
           <h3 style={{ fontSize: "1.15rem", marginBottom: "0.6rem", color: "var(--accent-emerald)" }}>
             How to Use & Best Practices
@@ -237,7 +237,7 @@ export default function ComponentDetail() {
       </div>
 
       {/* Common Mistakes & Safety */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "1.5rem", marginBottom: "2.5rem" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: "1.5rem", marginBottom: "2.5rem" }}>
         <div className="card" style={{ borderColor: "rgba(244, 63, 94, 0.3)", background: "rgba(244, 63, 94, 0.02)" }}>
           <h3 style={{ fontSize: "1.15rem", marginBottom: "0.75rem", color: "#fb7185", display: "flex", alignItems: "center", gap: "0.4rem" }}>
             <AlertTriangle size={18} color="#f43f5e" /> Common Wiring Mistakes

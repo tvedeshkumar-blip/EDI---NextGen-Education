@@ -88,109 +88,113 @@ export default function App() {
         <ProgressProvider>
           <ToastProvider>
             <div className="app-container">
+              <a href="#main-content" className="skip-link">
+                Skip to main content
+              </a>
+
               {/* Navigation Bar */}
               <Navbar onOpenSearch={() => setSearchModalOpen(true)} />
 
               {/* Global Cross-Platform Search Modal */}
-              <SearchModal 
-                isOpen={searchModalOpen} 
-                onClose={() => setSearchModalOpen(false)} 
+              <SearchModal
+                isOpen={searchModalOpen}
+                onClose={() => setSearchModalOpen(false)}
               />
 
               {/* Main Content Area */}
-              <main className="main-content">
-                <Suspense fallback={<PageLoadingFallback />}>
-                  <Routes>
-                    {/* Public Core Routes */}
-                    <Route path="/" element={<Home />} />
-                    <Route path="/about" element={<About />} />
-                    <Route path="/contact" element={<Contact />} />
+                <main id="main-content" className="main-content" tabIndex={-1}>
+                  <Suspense fallback={<PageLoadingFallback />}>
+                    <Routes>
+                      {/* Public Core Routes */}
+                      <Route path="/" element={<Home />} />
+                      <Route path="/about" element={<About />} />
+                      <Route path="/contact" element={<Contact />} />
 
-                    {/* Auth Routes */}
-                    <Route path="/login" element={<Login />} />
-                    <Route path="/register" element={<Register />} />
-                    <Route path="/forgot-password" element={<ForgotPassword />} />
+                      {/* Auth Routes */}
+                      <Route path="/login" element={<Login />} />
+                      <Route path="/register" element={<Register />} />
+                      <Route path="/forgot-password" element={<ForgotPassword />} />
 
-                    {/* Learning Curriculum */}
-                    <Route path="/learn" element={<LearningHub />} />
-                    <Route path="/learn/:id" element={<LearningDetail />} />
+                      {/* Learning Curriculum */}
+                      <Route path="/learn" element={<LearningHub />} />
+                      <Route path="/learn/:id" element={<LearningDetail />} />
 
-                    {/* Electronics Component Hub */}
-                    <Route path="/components" element={<ComponentHub />} />
-                    <Route path="/components/:id" element={<ComponentDetail />} />
+                      {/* Electronics Component Hub */}
+                      <Route path="/components" element={<ComponentHub />} />
+                      <Route path="/components/:id" element={<ComponentDetail />} />
 
-                    {/* Practical Experiment Lab */}
-                    <Route path="/experiments" element={<ExperimentLab />} />
-                    <Route path="/experiments/:id" element={<ExperimentDetail />} />
+                      {/* Practical Experiment Lab */}
+                      <Route path="/experiments" element={<ExperimentLab />} />
+                      <Route path="/experiments/:id" element={<ExperimentDetail />} />
 
-                    {/* Capstone Project Lab */}
-                    <Route path="/projects" element={<ProjectLab />} />
-                    <Route path="/projects/:id" element={<ProjectDetail />} />
+                      {/* Capstone Project Lab */}
+                      <Route path="/projects" element={<ProjectLab />} />
+                      <Route path="/projects/:id" element={<ProjectDetail />} />
 
-                    {/* Video Learning Hub */}
-                    <Route path="/videos" element={<VideoHub />} />
-                    <Route path="/videos/:id" element={<VideoDetail />} />
+                      {/* Video Learning Hub */}
+                      <Route path="/videos" element={<VideoHub />} />
+                      <Route path="/videos/:id" element={<VideoDetail />} />
 
-                    {/* Practical Quiz Assessment */}
-                    <Route path="/quizzes" element={<QuizSystem />} />
-                    <Route path="/quizzes/:id" element={<QuizDetail />} />
+                      {/* Practical Quiz Assessment */}
+                      <Route path="/quizzes" element={<QuizSystem />} />
+                      <Route path="/quizzes/:id" element={<QuizDetail />} />
 
-                    {/* Engineering Design Tools */}
-                    <Route path="/tools" element={<EngineeringTools />} />
+                      {/* Engineering Design Tools */}
+                      <Route path="/tools" element={<EngineeringTools />} />
 
-                    {/* AI Learning Assistant */}
-                    <Route path="/ai-assistant" element={<AIAssistant />} />
+                      {/* AI Learning Assistant */}
+                      <Route path="/ai-assistant" element={<AIAssistant />} />
 
-                    {/* Resource & Datasheet Library */}
-                    <Route path="/resources" element={<ResourceHub />} />
+                      {/* Resource & Datasheet Library */}
+                      <Route path="/resources" element={<ResourceHub />} />
 
-                    {/* Faculty & Industry Mentors */}
-                    <Route path="/experts" element={<ExpertsHub />} />
+                      {/* Faculty & Industry Mentors */}
+                      <Route path="/experts" element={<ExpertsHub />} />
 
-                    {/* Student Protected Routes */}
-                    <Route 
-                      path="/dashboard" 
-                      element={
-                        <ProtectedRoute>
-                          <Dashboard />
-                        </ProtectedRoute>
-                      } 
-                    />
-                    <Route 
-                      path="/profile" 
-                      element={
-                        <ProtectedRoute>
-                          <Profile />
-                        </ProtectedRoute>
-                      } 
-                    />
-                    <Route 
-                      path="/saved" 
-                      element={
-                        <ProtectedRoute>
-                          <SavedContent />
-                        </ProtectedRoute>
-                      } 
-                    />
+                      {/* Student Protected Routes */}
+                      <Route
+                        path="/dashboard"
+                        element={
+                          <ProtectedRoute>
+                            <Dashboard />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/profile"
+                        element={
+                          <ProtectedRoute>
+                            <Profile />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/saved"
+                        element={
+                          <ProtectedRoute>
+                            <SavedContent />
+                          </ProtectedRoute>
+                        }
+                      />
 
-                    {/* Administrator Restricted Console */}
-                    <Route 
-                      path="/admin" 
-                      element={
-                        <AdminRoute>
-                          <AdminDashboard />
-                        </AdminRoute>
-                      } 
-                    />
+                      {/* Administrator Restricted Console */}
+                      <Route
+                        path="/admin"
+                        element={
+                          <AdminRoute>
+                            <AdminDashboard />
+                          </AdminRoute>
+                        }
+                      />
 
-                    {/* 404 Fallback */}
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                </Suspense>
-              </main>
+                      {/* 404 Fallback */}
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </Suspense>
+                </main>
 
-              {/* Engineering Footer */}
-              <Footer />
+                {/* Engineering Footer */}
+                <Footer />
             </div>
           </ToastProvider>
         </ProgressProvider>

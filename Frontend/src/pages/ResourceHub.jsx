@@ -65,6 +65,7 @@ export default function ResourceHub() {
           <input
             type="text"
             className="form-input"
+            aria-label="Search engineering resources"
             placeholder="Search resources by keyword, component or manual (e.g. 'Pinout', 'Oscilloscope', 'Soldering', 'KiCad')..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}

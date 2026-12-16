@@ -147,7 +147,7 @@ export default function Home() {
             </p>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "2rem" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: "2rem" }}>
             <div className="card" style={{ borderColor: "rgba(244, 63, 94, 0.3)" }}>
               <div style={{ width: "42px", height: "42px", borderRadius: "10px", background: "rgba(244, 63, 94, 0.15)", display: "flex", alignItems: "center", justifyContent: "center", color: "#f43f5e", marginBottom: "1rem" }}>
                 ✕
@@ -330,7 +330,7 @@ export default function Home() {
             borderRadius: "var(--radius-xl)",
             padding: "3.5rem 2.5rem",
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
             gap: "2.5rem",
             alignItems: "center",
             boxShadow: "0 0 35px rgba(6, 182, 212, 0.15)"

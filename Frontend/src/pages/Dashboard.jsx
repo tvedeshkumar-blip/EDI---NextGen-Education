@@ -252,7 +252,7 @@ export default function Dashboard() {
       </div>
 
       {/* Main 2-Column Split */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: "2rem" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))", gap: "2rem" }}>
         {/* Left Column: Learning Pathways & Recommendations */}
         <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
           {/* Active Learning Path Card */}

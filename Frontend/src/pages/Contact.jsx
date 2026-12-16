@@ -40,7 +40,7 @@ export default function Contact() {
         </p>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "2rem" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: "2rem" }}>
         {/* Contact Information Card */}
         <div className="card">
           <h3 style={{ fontSize: "1.2rem", marginBottom: "1.25rem" }}>Project Coordinates</h3>

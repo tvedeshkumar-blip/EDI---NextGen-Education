@@ -155,7 +155,7 @@ export default function Navbar({ onOpenSearch }) {
           </div>
           <div>
             <div style={{ lineHeight: 1.1 }}>NEXTGEN <span style={{ color: "var(--accent-cyan)" }}>EDUCATION</span></div>
-            <div style={{ fontSize: "0.62rem", color: "var(--text-muted)", letterSpacing: "0.08em", fontWeight: 600 }}>
+            <div className="brand-tagline" style={{ fontSize: "0.62rem", color: "var(--text-muted)", letterSpacing: "0.08em", fontWeight: 600 }}>
               LEARN • EXPERIMENT • BUILD
             </div>
           </div>
@@ -209,8 +209,8 @@ export default function Navbar({ onOpenSearch }) {
             aria-label="Search platform (Ctrl+K)"
           >
             <Search size={15} aria-hidden="true" />
-            <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>Search...</span>
-            <kbd style={{ 
+            <span className="nav-search-label" style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>Search...</span>
+            <kbd className="nav-search-kbd" style={{ 
               background: "rgba(255,255,255,0.08)", 
               padding: "1px 5px", 
               borderRadius: "4px", 

@@ -1,14 +1,14 @@
 // NextGen Education - Interactive Quiz Engine
 import React, { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { 
-  ArrowLeft, 
-  HelpCircle, 
-  CheckCircle2, 
-  XCircle, 
-  RotateCcw, 
-  Award, 
-  Lightbulb, 
+import {
+  ArrowLeft,
+  HelpCircle,
+  CheckCircle2,
+  XCircle,
+  RotateCcw,
+  Award,
+  Lightbulb,
   ArrowRight,
   Sparkles,
   Bookmark
@@ -262,12 +262,12 @@ export default function QuizDetail() {
             const isUserCorrect = submitted && Boolean(qRes?.isCorrect);
 
             return (
-              <div 
-                key={q.id} 
-                className="card" 
+              <div
+                key={q.id}
+                className="card"
                 style={{
-                  borderLeft: submitted 
-                    ? (isUserCorrect ? "4px solid var(--accent-emerald)" : "4px solid var(--accent-rose)") 
+                  borderLeft: submitted
+                    ? (isUserCorrect ? "4px solid var(--accent-emerald)" : "4px solid var(--accent-rose)")
                     : "1px solid var(--border-card)"
                 }}
               >
@@ -310,33 +310,44 @@ export default function QuizDetail() {
                 </div>
 
                 {/* Options List */}
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", marginBottom: "1rem" }}>
-                  {q.options.map((opt, optIndex) => {
-                    const isSelected = userAnswers[q.id] === optIndex;
-                    const isCorrectAnswer = submitted && qRes && optIndex === qRes.correctIndex;
-                    const isWrongSelection = submitted && isSelected && !isCorrectAnswer;
+                  <div
+                    role="radiogroup"
+                    aria-label={`Question ${qIndex + 1} options`}
+                    style={{ display: "flex", flexDirection: "column", gap: "0.6rem", marginBottom: "1rem" }}
+                  >
+                    {q.options.map((opt, optIndex) => {
+                      const isSelected = userAnswers[q.id] === optIndex;
+                      const isCorrectAnswer = submitted && qRes && optIndex === qRes.correctIndex;
+                      const isWrongSelection = submitted && isSelected && !isCorrectAnswer;
 
-                    let optionBg = "rgba(255, 255, 255, 0.02)";
-                    let optionBorder = "var(--border-subtle)";
+                      let optionBg = "rgba(255, 255, 255, 0.02)";
+                      let optionBorder = "var(--border-subtle)";
 
-                    if (isSelected && !submitted) {
-                      optionBg = "rgba(6, 182, 212, 0.12)";
-                      optionBorder = "var(--accent-cyan)";
-                    }
-                    if (isCorrectAnswer) {
-                      optionBg = "rgba(16, 185, 129, 0.15)";
-                      optionBorder = "var(--accent-emerald)";
-                    }
-                    if (isWrongSelection) {
-                      optionBg = "rgba(244, 63, 94, 0.15)";
-                      optionBorder = "var(--accent-rose)";
-                    }
+                      if (isSelected && !submitted) {
+                        optionBg = "rgba(6, 182, 212, 0.12)";
+                        optionBorder = "var(--accent-cyan)";
+                      }
+                      if (isCorrectAnswer) {
+                        optionBg = "rgba(16, 185, 129, 0.15)";
+                        optionBorder = "var(--accent-emerald)";
+                      }
+                      if (isWrongSelection) {
+                        optionBg = "rgba(244, 63, 94, 0.15)";
+                        optionBorder = "var(--accent-rose)";
+                      }
 
-                    return (
-                      <div
+                      return (
+                      <button
                         key={optIndex}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        disabled={submitted || submitting}
                         onClick={() => handleSelectOption(q.id, optIndex)}
                         style={{
+                          width: "100%",
+                          textAlign: "left",
+                          fontFamily: "inherit",
                           padding: "0.85rem 1rem",
                           borderRadius: "var(--radius-md)",
                           background: optionBg,
@@ -348,7 +359,7 @@ export default function QuizDetail() {
                           transition: "all 0.15s ease"
                         }}
                       >
-                        <div style={{
+                        <div aria-hidden="true" style={{
                           width: "18px",
                           height: "18px",
                           borderRadius: "50%",
@@ -366,8 +377,8 @@ export default function QuizDetail() {
                         <span style={{ fontSize: "0.92rem", color: "var(--text-main)" }}>
                           {opt}
                         </span>
-                      </div>
-                    );
+                      </button>
+                  );
                   })}
                 </div>
 

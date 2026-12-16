@@ -407,7 +407,7 @@ function PowerTool() {
     <div className="card">
       <h3 style={{ fontSize: "1.3rem", marginBottom: "1rem" }}>Electrical Power & Energy Calculator</h3>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "1.5rem" }}>
+      <div className="grid-form-2" style={{ marginBottom: "1.5rem" }}>
         <div className="form-group">
           <label className="form-label">Voltage (V in Volts)</label>
           <input type="number" className="form-input" value={volts} onChange={(e) => setVolts(e.target.value)} step="0.5" />
@@ -559,7 +559,7 @@ function RcTimeTool() {
     <div className="card">
       <h3 style={{ fontSize: "1.3rem", marginBottom: "1rem" }}>RC Circuit Time Constant & Cutoff Frequency</h3>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "1.5rem" }}>
+      <div className="grid-form-2" style={{ marginBottom: "1.5rem" }}>
         <div className="form-group">
           <label className="form-label">Resistance (R in kΩ)</label>
           <input type="number" className="form-input" value={resistorK} onChange={(e) => setResistorK(e.target.value)} step="1" />
