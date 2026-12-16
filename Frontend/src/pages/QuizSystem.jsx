@@ -58,8 +58,20 @@ export default function QuizSystem() {
       </div>
 
       {/* Quizzes Grid */}
-      <div className="grid-cols-2">
-        {filtered.map(quiz => {
+      {filtered.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state-icon" aria-hidden="true">📝</div>
+          <h3>No Quizzes Found</h3>
+          <p style={{ marginBottom: "1rem" }}>
+            No assessments match "{search}". Try another concept or clear the search filter.
+          </p>
+          <button type="button" onClick={() => setSearch("")} className="btn btn-secondary btn-sm">
+            Clear Search
+          </button>
+        </div>
+      ) : (
+        <div className="grid-cols-2">
+          {filtered.map(quiz => {
           const attempt = quizResults.find(r => r.quizId === quiz.id);
           return (
             <div 
@@ -78,7 +90,7 @@ export default function QuizSystem() {
                     {quiz.category}
                   </span>
                   <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", display: "flex", alignItems: "center", gap: "0.3rem" }}>
-                    <Clock size={12} /> {quiz.timeLimitMin} Mins • 5 Questions
+                    <Clock size={12} /> {quiz.timeLimitMin} Mins • {quiz.questions?.length || 5} Questions
                   </span>
                 </div>
 
@@ -107,8 +119,9 @@ export default function QuizSystem() {
               </div>
             </div>
           );
-        })}
-      </div>
+          })}
+        </div>
+      )}
     </div>
   );
 }

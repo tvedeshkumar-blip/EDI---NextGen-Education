@@ -45,6 +45,7 @@ export default function Dashboard() {
     quizResults, 
     bookmarks,
     recentActivity,
+    progressLoaded,
     totalXP,
     knowledgeLevel
   } = useProgress();
@@ -115,7 +116,7 @@ export default function Dashboard() {
               Level {knowledgeLevel} Scholar
             </span>
             <span className={`badge ${isFirebaseUser ? "badge-emerald" : "badge-amber"}`}>
-              {isFirebaseUser ? "Cloud Synced" : "Offline Demo Mode"}
+              {isFirebaseUser ? (progressLoaded ? "Cloud Synced" : "Syncing Cloud...") : "Offline Demo Mode"}
             </span>
           </div>
           <h1 style={{ fontSize: "clamp(1.6rem, 3vw, 2.2rem)", marginBottom: "0.4rem" }}>

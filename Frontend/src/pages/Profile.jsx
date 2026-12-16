@@ -22,6 +22,7 @@ export default function Profile() {
   const { addToast } = useToast();
 
   const [isEditing, setIsEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     name: userProfile?.name || "",
     college: userProfile?.college || "",
@@ -29,11 +30,31 @@ export default function Profile() {
     year: userProfile?.year || "4th Year (Final Year)"
   });
 
+  const handleToggleEdit = () => {
+    if (!isEditing) {
+      setFormData({
+        name: userProfile?.name || "",
+        college: userProfile?.college || "",
+        department: userProfile?.department || "Electronics & Communication Engineering",
+        year: userProfile?.year || "4th Year (Final Year)"
+      });
+    }
+    setIsEditing(!isEditing);
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
-    await updateProfileData(formData);
-    setIsEditing(false);
-    addToast("Profile details updated successfully!", "success");
+    if (saving) return;
+    setSaving(true);
+    try {
+      await updateProfileData(formData);
+      setIsEditing(false);
+      addToast("Profile details updated successfully!", "success");
+    } catch (err) {
+      addToast(err?.message || "Failed to update profile details.", "error");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -74,7 +95,8 @@ export default function Profile() {
         </div>
 
         <button 
-          onClick={() => setIsEditing(!isEditing)} 
+          type="button"
+          onClick={handleToggleEdit} 
           className="btn btn-secondary btn-sm"
         >
           {isEditing ? "Cancel" : "Edit Profile"}
@@ -135,8 +157,8 @@ export default function Profile() {
               </div>
             </div>
 
-            <button type="submit" className="btn btn-primary" style={{ marginTop: "1rem" }}>
-              <Save size={16} /> Save Academic Profile
+            <button type="submit" className="btn btn-primary" style={{ marginTop: "1rem" }} disabled={saving}>
+              <Save size={16} aria-hidden="true" /> {saving ? "Saving..." : "Save Academic Profile"}
             </button>
           </form>
         ) : (

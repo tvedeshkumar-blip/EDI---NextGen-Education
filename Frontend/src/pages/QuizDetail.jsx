@@ -93,8 +93,10 @@ export default function QuizDetail() {
     e.preventDefault();
     if (submitting || submitted) return;
 
-    if (Object.keys(userAnswers).length < quiz.questions.length) {
-      addToast("Please answer all questions before submitting.", "warning");
+    const answeredCount = Object.keys(userAnswers).length;
+    if (answeredCount < quiz.questions.length) {
+      const remaining = quiz.questions.length - answeredCount;
+      addToast(`Please answer ${remaining} remaining question${remaining === 1 ? "" : "s"} before submitting.`, "warning");
       return;
     }
 
@@ -249,6 +251,9 @@ export default function QuizDetail() {
             </button>
             <Link to="/quizzes" className="btn btn-outline">
               Explore Other Quizzes <ArrowRight size={16} />
+            </Link>
+            <Link to="/dashboard" className="btn btn-secondary">
+              View Attempt History
             </Link>
           </div>
         </div>

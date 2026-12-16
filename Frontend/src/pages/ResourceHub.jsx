@@ -76,8 +76,20 @@ export default function ResourceHub() {
       </div>
 
       {/* Grid of Resources */}
-      <div className="grid-cols-2">
-        {filtered.map(res => (
+      {filtered.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state-icon" aria-hidden="true">📂</div>
+          <h3>No Resources Found</h3>
+          <p style={{ marginBottom: "1rem" }}>
+            No datasheets or manuals match "{search}".
+          </p>
+          <button type="button" onClick={() => setSearch("")} className="btn btn-secondary btn-sm">
+            Clear Search
+          </button>
+        </div>
+      ) : (
+        <div className="grid-cols-2">
+          {filtered.map(res => (
           <div key={res.id} className="card" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
@@ -132,7 +144,8 @@ export default function ResourceHub() {
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
