@@ -1,6 +1,6 @@
 // NextGen Education - Protected Route Wrapper
 import React from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "../../context/authContextInstance";
 
 export function ProtectedRoute({ children }) {
@@ -46,9 +46,9 @@ export function AdminRoute({ children }) {
           <p style={{ marginBottom: "1.5rem" }}>
             The Admin Management Console is restricted to authorized faculty and administrative accounts. Normal student accounts do not have permission to modify educational records.
           </p>
-          <a href="/dashboard" className="btn btn-secondary">
+          <Link to="/dashboard" className="btn btn-secondary">
             Return to Student Dashboard
-          </a>
+          </Link>
         </div>
       </div>
     );

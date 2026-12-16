@@ -1,21 +1,12 @@
 // NextGen Education - Administrative Management Console
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   ShieldAlert,
   Database,
   Plus,
   Trash2,
-  Edit3,
-  Check,
   RefreshCw,
-  Search,
-  Layers,
-  Cpu,
-  FlaskConical,
-  FolderGit2,
-  Video,
-  HelpCircle,
-  Users
+  X
 } from "lucide-react";
 import {
   getComponents,
@@ -36,7 +27,8 @@ export default function AdminDashboard() {
   const [projects, setProjects] = useState([]);
   const [videos, setVideos] = useState([]);
   const [quizzes, setQuizzes] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // Seeder state
   const [seedingStatus, setSeedingStatus] = useState("");
@@ -46,6 +38,8 @@ export default function AdminDashboard() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingKey, setDeletingKey] = useState(null);
+  const addBtnRef = useRef(null);
+  const compIdInputRef = useRef(null);
   const [newCompData, setNewCompData] = useState({
     id: "",
     name: "",
@@ -58,23 +52,9 @@ export default function AdminDashboard() {
 
   const { addToast } = useToast();
 
-  useEffect(() => {
-    loadAllData();
-  }, []);
-
-  useEffect(() => {
-    if (!showAddModal) return;
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        setShowAddModal(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [showAddModal]);
-
-  async function loadAllData() {
+  const loadAllData = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const [c, e, p, v, q] = await Promise.all([
         getComponents(),
@@ -90,10 +70,61 @@ export default function AdminDashboard() {
       setQuizzes(q);
     } catch (err) {
       console.error("Failed to load admin data:", err);
+      const message = err?.message || "Failed to load educational records from Firestore.";
+      setLoadError(message);
+      addToast(message, "error");
     } finally {
       setLoading(false);
     }
-  }
+  }, [addToast]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      getComponents(),
+      getExperiments(),
+      getProjects(),
+      getVideos(),
+      getQuizzes()
+    ])
+      .then(([c, e, p, v, q]) => {
+        if (!active) return;
+        setComponents(c);
+        setExperiments(e);
+        setProjects(p);
+        setVideos(v);
+        setQuizzes(q);
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.error("Failed to load admin data:", err);
+        const message = err?.message || "Failed to load educational records from Firestore.";
+        setLoadError(message);
+        addToast(message, "error");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [addToast]);
+
+  useEffect(() => {
+    if (!showAddModal) return;
+    compIdInputRef.current?.focus();
+    const opener = addBtnRef.current;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setShowAddModal(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      opener?.focus();
+    };
+  }, [showAddModal]);
 
   const handleSeedDatabase = async () => {
     if (!window.confirm("Seed all 112 documents (24 components, 15 experiments, 12 projects, 20 videos, 10 quizzes, 15 lessons, 10 resources, 6 experts) into Google Cloud Firestore?")) {
@@ -144,6 +175,10 @@ export default function AdminDashboard() {
     const cleanId = newCompData.id.toLowerCase().trim();
     if (!cleanId || !newCompData.name.trim() || !newCompData.shortDesc.trim() || !newCompData.purpose.trim() || !newCompData.workingPrinciple.trim()) {
       addToast("ID, Name, Short Description, Purpose, and Working Principle are required.", "warning");
+      return;
+    }
+    if (!/^[a-z0-9-]+$/.test(cleanId)) {
+      addToast("Component ID must use lowercase letters, numbers, and hyphens only (e.g. 'relay-5v').", "warning");
       return;
     }
 
@@ -204,11 +239,36 @@ export default function AdminDashboard() {
           >
             <Database size={15} /> {isSeeding ? "Seeding..." : "Seed Dataset to Firestore"}
           </button>
-          <button onClick={loadAllData} className="btn btn-secondary btn-sm" title="Refresh data">
-            <RefreshCw size={15} className={loading ? "spin" : ""} /> Refresh
+          <button onClick={loadAllData} disabled={loading} className="btn btn-secondary btn-sm" title="Refresh data">
+            <RefreshCw size={15} className={loading ? "spin" : ""} /> {loading ? "Refreshing..." : "Refresh"}
           </button>
         </div>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          style={{
+            background: "rgba(244, 63, 94, 0.12)",
+            border: "1px solid rgba(244, 63, 94, 0.4)",
+            borderRadius: "var(--radius-md)",
+            padding: "0.9rem 1rem",
+            color: "var(--accent-rose)",
+            fontSize: "0.9rem",
+            marginBottom: "1.5rem",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "1rem",
+            flexWrap: "wrap"
+          }}
+        >
+          <span>{loadError}</span>
+          <button type="button" onClick={loadAllData} className="btn btn-secondary btn-sm">
+            Retry
+          </button>
+        </div>
+      )}
 
       {seedingStatus && (
         < div role="status" aria-live="polite" style={{
@@ -239,9 +299,11 @@ export default function AdminDashboard() {
           ].map(tab => (
             <button
               key={tab.id}
+              id={`admin-tab-${tab.id}`}
               type="button"
               role="tab"
               aria-selected={activeTab === tab.id}
+              aria-controls={`admin-panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
               className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
             >
@@ -252,7 +314,7 @@ export default function AdminDashboard() {
 
         {/* TAB 1: OVERVIEW ANALYTICS */}
         {activeTab === "overview" && (
-          <div>
+          <div id="admin-panel-overview" role="tabpanel" aria-labelledby="admin-tab-overview">
             <div style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
@@ -319,10 +381,10 @@ export default function AdminDashboard() {
 
         {/* TAB 2: COMPONENTS TABLE */}
         {activeTab === "components" && (
-          <div className="card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+          <div id="admin-panel-components" role="tabpanel" aria-labelledby="admin-tab-components" className="card">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", flexWrap: "wrap", gap: "0.75rem" }}>
               <h3 style={{ fontSize: "1.2rem" }}>Component Hub Records</h3>
-              <button onClick={() => setShowAddModal(true)} className="btn btn-primary btn-sm">
+              <button ref={addBtnRef} onClick={() => setShowAddModal(true)} className="btn btn-primary btn-sm">
                 <Plus size={15} /> Add New Component
               </button>
             </div>
@@ -339,7 +401,19 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {components.map(comp => (
+                  {loading && components.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ padding: "1.5rem", textAlign: "center", color: "var(--text-muted)" }}>
+                        Loading components...
+                      </td>
+                    </tr>
+                  ) : components.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ padding: "1.5rem", textAlign: "center", color: "var(--text-muted)" }}>
+                        No components found. Use &quot;Add New Component&quot; or seed the dataset.
+                      </td>
+                    </tr>
+                  ) : components.map(comp => (
                     <tr key={comp.id} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
                       <td style={{ padding: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--accent-cyan)" }}>{comp.id}</td>
                       <td style={{ padding: "0.75rem", fontWeight: 600 }}>{comp.name}</td>
@@ -352,6 +426,7 @@ export default function AdminDashboard() {
                           className="btn btn-danger btn-sm"
                           style={{ padding: "0.3rem 0.5rem" }}
                           title="Delete component"
+                          aria-label={`Delete component ${comp.name || comp.id}`}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -366,7 +441,7 @@ export default function AdminDashboard() {
 
         {/* TAB 3: EXPERIMENTS TABLE */}
         {activeTab === "experiments" && (
-          <div className="card">
+          <div id="admin-panel-experiments" role="tabpanel" aria-labelledby="admin-tab-experiments" className="card">
             <h3 style={{ fontSize: "1.2rem", marginBottom: "1.5rem" }}>Experiment Lab Records</h3>
             <div className="table-responsive">
               <table style={{ width: "100%", minWidth: "620px", borderCollapse: "collapse", fontSize: "0.88rem", textAlign: "left" }}>
@@ -380,7 +455,19 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {experiments.map(exp => (
+                  {loading && experiments.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ padding: "1.5rem", textAlign: "center", color: "var(--text-muted)" }}>
+                        Loading experiments...
+                      </td>
+                    </tr>
+                  ) : experiments.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ padding: "1.5rem", textAlign: "center", color: "var(--text-muted)" }}>
+                        No experiments found.
+                      </td>
+                    </tr>
+                  ) : experiments.map(exp => (
                     <tr key={exp.id} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
                       <td style={{ padding: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--accent-emerald)" }}>{exp.id}</td>
                       <td style={{ padding: "0.75rem", fontWeight: 600 }}>{exp.title}</td>
@@ -393,6 +480,7 @@ export default function AdminDashboard() {
                           className="btn btn-danger btn-sm"
                           style={{ padding: "0.3rem 0.5rem" }}
                           title="Delete experiment"
+                          aria-label={`Delete experiment ${exp.title || exp.id}`}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -407,7 +495,7 @@ export default function AdminDashboard() {
 
         {/* TAB 4: PROJECTS TABLE */}
         {activeTab === "projects" && (
-          <div className="card">
+          <div id="admin-panel-projects" role="tabpanel" aria-labelledby="admin-tab-projects" className="card">
             <h3 style={{ fontSize: "1.2rem", marginBottom: "1.5rem" }}>Project Lab Records</h3>
             <div className="table-responsive">
               <table style={{ width: "100%", minWidth: "620px", borderCollapse: "collapse", fontSize: "0.88rem", textAlign: "left" }}>
@@ -421,7 +509,19 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {projects.map(proj => (
+                  {loading && projects.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ padding: "1.5rem", textAlign: "center", color: "var(--text-muted)" }}>
+                        Loading projects...
+                      </td>
+                    </tr>
+                  ) : projects.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ padding: "1.5rem", textAlign: "center", color: "var(--text-muted)" }}>
+                        No projects found.
+                      </td>
+                    </tr>
+                  ) : projects.map(proj => (
                     <tr key={proj.id} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
                       <td style={{ padding: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--accent-blue)" }}>{proj.id}</td>
                       <td style={{ padding: "0.75rem", fontWeight: 600 }}>{proj.title}</td>
@@ -434,6 +534,7 @@ export default function AdminDashboard() {
                           className="btn btn-danger btn-sm"
                           style={{ padding: "0.3rem 0.5rem" }}
                           title="Delete project"
+                          aria-label={`Delete project ${proj.title || proj.id}`}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -448,7 +549,7 @@ export default function AdminDashboard() {
 
         {/* TAB 5: VIDEOS TABLE */}
         {activeTab === "videos" && (
-          <div className="card">
+          <div id="admin-panel-videos" role="tabpanel" aria-labelledby="admin-tab-videos" className="card">
             <h3 style={{ fontSize: "1.2rem", marginBottom: "1.5rem" }}>Practical Video Records</h3>
             <div className="table-responsive">
               <table style={{ width: "100%", minWidth: "620px", borderCollapse: "collapse", fontSize: "0.88rem", textAlign: "left" }}>
@@ -462,7 +563,19 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {videos.map(vid => (
+                  {loading && videos.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ padding: "1.5rem", textAlign: "center", color: "var(--text-muted)" }}>
+                        Loading videos...
+                      </td>
+                    </tr>
+                  ) : videos.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ padding: "1.5rem", textAlign: "center", color: "var(--text-muted)" }}>
+                        No videos found.
+                      </td>
+                    </tr>
+                  ) : videos.map(vid => (
                     <tr key={vid.id} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
                       <td style={{ padding: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--accent-rose)" }}>{vid.youtubeId}</td>
                       <td style={{ padding: "0.75rem", fontWeight: 600 }}>{vid.title}</td>
@@ -475,6 +588,7 @@ export default function AdminDashboard() {
                           className="btn btn-danger btn-sm"
                           style={{ padding: "0.3rem 0.5rem" }}
                           title="Delete video"
+                          aria-label={`Delete video ${vid.title || vid.id}`}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -489,7 +603,7 @@ export default function AdminDashboard() {
 
         {/* TAB 6: QUIZZES TABLE */}
         {activeTab === "quizzes" && (
-          <div className="card">
+          <div id="admin-panel-quizzes" role="tabpanel" aria-labelledby="admin-tab-quizzes" className="card">
             <h3 style={{ fontSize: "1.2rem", marginBottom: "1.5rem" }}>Assessment Quiz Records</h3>
             <div className="table-responsive">
               <table style={{ width: "100%", minWidth: "620px", borderCollapse: "collapse", fontSize: "0.88rem", textAlign: "left" }}>
@@ -503,7 +617,19 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {quizzes.map(qz => (
+                  {loading && quizzes.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ padding: "1.5rem", textAlign: "center", color: "var(--text-muted)" }}>
+                        Loading quizzes...
+                      </td>
+                    </tr>
+                  ) : quizzes.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ padding: "1.5rem", textAlign: "center", color: "var(--text-muted)" }}>
+                        No quizzes found.
+                      </td>
+                    </tr>
+                  ) : quizzes.map(qz => (
                     <tr key={qz.id} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
                       <td style={{ padding: "0.75rem", fontFamily: "var(--font-mono)", color: "var(--accent-purple)" }}>{qz.id}</td>
                       <td style={{ padding: "0.75rem", fontWeight: 600 }}>{qz.title}</td>
@@ -516,6 +642,7 @@ export default function AdminDashboard() {
                           className="btn btn-danger btn-sm"
                           style={{ padding: "0.3rem 0.5rem" }}
                           title="Delete quiz"
+                          aria-label={`Delete quiz ${qz.title || qz.id}`}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -538,11 +665,25 @@ export default function AdminDashboard() {
                 className="modal-content"
                 onClick={(e) => e.stopPropagation()}
               >
-                <h3 id="add-component-modal-title" style={{ fontSize: "1.3rem", marginBottom: "1.25rem" }}>Add Electronic Component</h3>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.25rem", gap: "1rem" }}>
+                  <h3 id="add-component-modal-title" style={{ fontSize: "1.3rem", margin: 0 }}>Add Electronic Component</h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddModal(false)}
+                    disabled={isSaving}
+                    className="btn btn-secondary btn-sm"
+                    aria-label="Close modal"
+                    style={{ padding: "0.35rem" }}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
                 <form onSubmit={handleCreateComponent}>
                   <div className="form-group">
-                    <label className="form-label">Component ID (slug e.g. 'relay-5v')</label>
+                    <label htmlFor="admin-comp-id" className="form-label">Component ID (slug e.g. &apos;relay-5v&apos;) *</label>
                     <input
+                      ref={compIdInputRef}
+                      id="admin-comp-id"
                       type="text"
                       className="form-input"
                       value={newCompData.id}
@@ -553,8 +694,9 @@ export default function AdminDashboard() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Component Name</label>
+                    <label htmlFor="admin-comp-name" className="form-label">Component Name *</label>
                     <input
+                      id="admin-comp-name"
                       type="text"
                       className="form-input"
                       value={newCompData.name}
@@ -566,8 +708,9 @@ export default function AdminDashboard() {
 
                   <div className="grid-form-2">
                     <div className="form-group">
-                      <label className="form-label">Category</label>
+                      <label htmlFor="admin-comp-category" className="form-label">Category</label>
                       <select
+                        id="admin-comp-category"
                         className="form-select"
                         value={newCompData.category}
                         onChange={(e) => setNewCompData({ ...newCompData, category: e.target.value })}
@@ -584,8 +727,9 @@ export default function AdminDashboard() {
                     </div>
 
                     <div className="form-group">
-                      <label className="form-label">Part Number / Package</label>
+                      <label htmlFor="admin-comp-partnumber" className="form-label">Part Number / Package</label>
                       <input
+                        id="admin-comp-partnumber"
                         type="text"
                         className="form-input"
                         value={newCompData.partNumber}
@@ -596,8 +740,9 @@ export default function AdminDashboard() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Short Description *</label>
+                    <label htmlFor="admin-comp-shortdesc" className="form-label">Short Description *</label>
                     <textarea
+                      id="admin-comp-shortdesc"
                       className="form-textarea"
                       rows={2}
                       value={newCompData.shortDesc}
@@ -608,8 +753,9 @@ export default function AdminDashboard() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Primary Purpose *</label>
+                    <label htmlFor="admin-comp-purpose" className="form-label">Primary Purpose *</label>
                     <input
+                      id="admin-comp-purpose"
                       type="text"
                       className="form-input"
                       value={newCompData.purpose}
@@ -620,8 +766,9 @@ export default function AdminDashboard() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Working Principle *</label>
+                    <label htmlFor="admin-comp-principle" className="form-label">Working Principle *</label>
                     <textarea
+                      id="admin-comp-principle"
                       className="form-textarea"
                       rows={2}
                       value={newCompData.workingPrinciple}
