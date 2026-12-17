@@ -230,6 +230,11 @@ async function submitQuizAnswersHandler(request, deps = {}) {
       if (existingData.userId !== user.uid) {
         throw permissionDenied("Attempt belongs to another user.");
       }
+      if (existingData.quizId !== quizId) {
+        throw invalidArgument(
+            "Attempt ID has already been used for a different quiz.",
+        );
+      }
       return {
         alreadySubmitted: true,
         record: existingData,

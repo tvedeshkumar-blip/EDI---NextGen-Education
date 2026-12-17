@@ -36,10 +36,31 @@ function isValidSlug(id) {
 }
 
 /**
+ * Checks whether a value is a non-null, non-array object.
+ * @param {*} value - Value to inspect.
+ * @return {boolean}
+ */
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * Asserts that a value is a plain JSON object (not null, undefined, or array).
+ * @param {*} value - Value to validate.
+ * @param {string} [label="Content payload"] - Descriptive field/entity name.
+ */
+function assertPlainObject(value, label = "Content payload") {
+  if (!isPlainObject(value)) {
+    throw invalidArgument(`${label} must be a non-null object.`);
+  }
+}
+
+/**
  * Validates component payload.
  * @param {object} data - Component document.
  */
 function validateComponent(data) {
+  assertPlainObject(data, "Component payload");
   if (!isValidSlug(data.id)) {
     throw invalidArgument(
         "Component id must be a valid lowercase slug (e.g. 'esp32-wroom').",
@@ -76,6 +97,7 @@ function validateComponent(data) {
  * @param {object} data - Experiment document.
  */
 function validateExperiment(data) {
+  assertPlainObject(data, "Experiment payload");
   if (!isValidSlug(data.id)) {
     throw invalidArgument("Experiment id must be a valid lowercase slug.");
   }
@@ -110,6 +132,7 @@ function validateExperiment(data) {
  * @param {object} data - Project document.
  */
 function validateProject(data) {
+  assertPlainObject(data, "Project payload");
   if (!isValidSlug(data.id)) {
     throw invalidArgument("Project id must be a valid lowercase slug.");
   }
@@ -141,6 +164,7 @@ function validateProject(data) {
  * @param {object} data - Video document.
  */
 function validateVideo(data) {
+  assertPlainObject(data, "Video payload");
   if (!isValidSlug(data.id)) {
     throw invalidArgument("Video id must be a valid lowercase slug.");
   }
@@ -162,6 +186,7 @@ function validateVideo(data) {
  * @param {object} data - Quiz document.
  */
 function validateQuiz(data) {
+  assertPlainObject(data, "Quiz payload");
   if (!isValidSlug(data.id)) {
     throw invalidArgument("Quiz id must be a valid lowercase slug.");
   }
@@ -174,7 +199,12 @@ function validateQuiz(data) {
   }
 
   data.questions.forEach((q, idx) => {
-    if (!q.id || !q.question || !Array.isArray(q.options)) {
+    if (!isPlainObject(q)) {
+      throw invalidArgument(`Question at index ${idx} must be an object.`);
+    }
+    if (!q.id || typeof q.id !== "string" ||
+        !q.question || typeof q.question !== "string" ||
+        !Array.isArray(q.options)) {
       throw invalidArgument(
           `Question at index ${idx} is missing required fields.`,
       );
@@ -182,11 +212,11 @@ function validateQuiz(data) {
     if (q.options.length < 2) {
       throw invalidArgument(`Question at index ${idx} must have >= 2 options.`);
     }
-    if (typeof q.correctIndex !== "number" ||
+    if (!Number.isInteger(q.correctIndex) ||
         q.correctIndex < 0 ||
         q.correctIndex >= q.options.length) {
       throw invalidArgument(
-          `Question at index ${idx} has invalid correctIndex.`,
+          `Question at index ${idx} must have a valid integer correctIndex.`,
       );
     }
   });
@@ -197,6 +227,7 @@ function validateQuiz(data) {
  * @param {object} data - Lesson document.
  */
 function validateLesson(data) {
+  assertPlainObject(data, "Lesson payload");
   if (!isValidSlug(data.id)) {
     throw invalidArgument("Lesson id must be a valid lowercase slug.");
   }
@@ -208,7 +239,11 @@ function validateLesson(data) {
     throw invalidArgument("Lesson sections must be a non-empty array.");
   }
   data.sections.forEach((s, idx) => {
-    if (!s.heading || !s.content) {
+    if (!isPlainObject(s)) {
+      throw invalidArgument(`Section at index ${idx} must be an object.`);
+    }
+    if (!s.heading || typeof s.heading !== "string" ||
+        !s.content || typeof s.content !== "string") {
       throw invalidArgument(
           `Section at index ${idx} requires heading & content.`,
       );
@@ -221,6 +256,7 @@ function validateLesson(data) {
  * @param {object} data - Resource document.
  */
 function validateResource(data) {
+  assertPlainObject(data, "Resource payload");
   if (!isValidSlug(data.id)) {
     throw invalidArgument("Resource id must be a valid lowercase slug.");
   }
@@ -238,6 +274,7 @@ function validateResource(data) {
  * @param {object} data - Expert document.
  */
 function validateExpert(data) {
+  assertPlainObject(data, "Expert payload");
   if (!isValidSlug(data.id)) {
     throw invalidArgument("Expert id must be a valid lowercase slug.");
   }
@@ -264,9 +301,7 @@ function validateContent(collectionName, data) {
         `Must be one of: ${[...VALID_COLLECTIONS].join(", ")}`,
     );
   }
-  if (!data || typeof data !== "object") {
-    throw invalidArgument("Content payload must be a non-null object.");
-  }
+  assertPlainObject(data, "Content payload");
 
   switch (collectionName) {
     case "components":

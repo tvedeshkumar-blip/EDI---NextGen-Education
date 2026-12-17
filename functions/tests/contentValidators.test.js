@@ -187,6 +187,36 @@ describe("Phase 3: Educational Content Validators", () => {
           {code: "invalid-argument"},
       );
     });
+
+    it("should reject null or array question elements", () => {
+      assert.throws(
+          () => validateQuiz({...validQuiz, questions: [null]}),
+          {code: "invalid-argument"},
+      );
+      assert.throws(
+          () => validateQuiz({...validQuiz, questions: [["bad"]]}),
+          {code: "invalid-argument"},
+      );
+    });
+
+    it("should reject missing, negative, and fractional correctIndex", () => {
+      const baseQ = validQuiz.questions[0];
+      const missingQ = {...baseQ};
+      delete missingQ.correctIndex;
+
+      for (const badQ of [
+        missingQ,
+        {...baseQ, correctIndex: -1},
+        {...baseQ, correctIndex: 0.5},
+        {...baseQ, correctIndex: "0"},
+        {...baseQ, correctIndex: NaN},
+      ]) {
+        assert.throws(
+            () => validateQuiz({...validQuiz, questions: [badQ]}),
+            {code: "invalid-argument"},
+        );
+      }
+    });
   });
 
   describe("Lesson, Resource, Expert, and Dispatcher Validation", () => {
@@ -202,6 +232,38 @@ describe("Phase 3: Educational Content Validators", () => {
         ],
       };
       assert.doesNotThrow(() => validateLesson(lesson));
+    });
+
+    it("should reject null or array section elements in lessons", () => {
+      const baseLesson = {
+        id: "lesson-bjt-test",
+        title: "Bipolar Junction Transistors",
+        sections: [null],
+      };
+      assert.throws(() => validateLesson(baseLesson), {
+        code: "invalid-argument",
+      });
+      assert.throws(
+          () => validateLesson({...baseLesson, sections: [["bad"]]}),
+          {code: "invalid-argument"},
+      );
+    });
+
+    it("should reject null, undefined, and array top-level payloads", () => {
+      for (const badPayload of [null, undefined, [], [{id: "x"}]]) {
+        assert.throws(
+            () => validateContent("components", badPayload),
+            {code: "invalid-argument"},
+        );
+        assert.throws(
+            () => validateQuiz(badPayload),
+            {code: "invalid-argument"},
+        );
+        assert.throws(
+            () => validateLesson(badPayload),
+            {code: "invalid-argument"},
+        );
+      }
     });
 
     it("should accept valid resource payload", () => {

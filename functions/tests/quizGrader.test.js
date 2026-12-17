@@ -483,6 +483,68 @@ describe("Phase 4: Secure Quiz Backend (Mocked Unit Tests)", () => {
         );
       }
     });
+
+    it("should reject reusing attemptId across different quizzes", async () => {
+      const db = createMockDb();
+      const {publicQuiz, answerKey} = splitQuizData(SAMPLE_QUIZ);
+      const secondQuiz = {
+        ...SAMPLE_QUIZ,
+        id: "quiz-second",
+        title: "Second Quiz",
+      };
+      const splitSecond = splitQuizData(secondQuiz);
+
+      db._store.set("quizzes/quiz-sample", publicQuiz);
+      db._store.set("quizAnswerKeys/quiz-sample", answerKey);
+      db._store.set("quizzes/quiz-second", splitSecond.publicQuiz);
+      db._store.set("quizAnswerKeys/quiz-second", splitSecond.answerKey);
+
+      const first = await submitQuizAnswersHandler({
+        auth: {uid: "student-cross", token: {}},
+        data: {
+          quizId: "quiz-sample",
+          attemptId: "attempt-shared-01",
+          answers: {"q-1": 1, "q-2": 0},
+        },
+      }, {db, serverTimestamp: () => "TS1"});
+      assert.equal(first.quizId, "quiz-sample");
+      assert.equal(first.alreadySubmitted, false);
+
+      await assert.rejects(() => submitQuizAnswersHandler({
+        auth: {uid: "student-cross", token: {}},
+        data: {
+          quizId: "quiz-second",
+          attemptId: "attempt-shared-01",
+          answers: {"q-1": 0, "q-2": 1},
+        },
+      }, {db, serverTimestamp: () => "TS2"}), {code: "invalid-argument"});
+
+      // Same quiz with a new attemptId succeeds
+      const retake = await submitQuizAnswersHandler({
+        auth: {uid: "student-cross", token: {}},
+        data: {
+          quizId: "quiz-sample",
+          attemptId: "attempt-new-0002",
+          answers: {"q-1": 1, "q-2": 1},
+        },
+      }, {db, serverTimestamp: () => "TS3"});
+      assert.equal(retake.alreadySubmitted, false);
+      assert.equal(retake.score, 1);
+
+      // Different user using the same attemptId is isolated
+      const otherUser = await submitQuizAnswersHandler({
+        auth: {uid: "student-other", token: {}},
+        data: {
+          quizId: "quiz-second",
+          attemptId: "attempt-shared-01",
+          answers: {"q-1": 0, "q-2": 1},
+        },
+      }, {db, serverTimestamp: () => "TS4"});
+      assert.equal(otherUser.quizId, "quiz-second");
+      assert.equal(otherUser.alreadySubmitted, false);
+      assert.ok(db._store.has("quizResults/student-cross_attempt-shared-01"));
+      assert.ok(db._store.has("quizResults/student-other_attempt-shared-01"));
+    });
   });
 
   describe("Atomic Admin Quiz Save & Delete", () => {
