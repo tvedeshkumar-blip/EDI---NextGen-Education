@@ -107,6 +107,60 @@ describe("Phase 1: Backend Foundation Tests", () => {
       assert.equal(secureLogger.sanitize("string"), "string");
       assert.equal(secureLogger.sanitize(123), 123);
     });
+
+    it("should redact mixed-case, uppercase, and PII keys", () => {
+      const raw = {
+        uid: "stu-42",
+        PASSWORD: "test-value-1",
+        AccessToken: "test-value-2",
+        REFRESH_TOKEN: "test-value-3",
+        Authorization: "Bearer test-value-4",
+        Client_Secret: "test-value-5",
+        API_KEY: "test-value-6",
+        userCredential: "test-value-7",
+        Email: "student@example.edu",
+        user_email: "alt@example.edu",
+        nested: [{xApiKey: "test-value-8", safeFlag: true}],
+      };
+
+      const cleaned = secureLogger.sanitize(raw);
+      const serialized = JSON.stringify(cleaned);
+
+      assert.equal(cleaned.uid, "stu-42");
+      assert.equal(cleaned.PASSWORD, "[REDACTED]");
+      assert.equal(cleaned.AccessToken, "[REDACTED]");
+      assert.equal(cleaned.REFRESH_TOKEN, "[REDACTED]");
+      assert.equal(cleaned.Authorization, "[REDACTED]");
+      assert.equal(cleaned.Client_Secret, "[REDACTED]");
+      assert.equal(cleaned.API_KEY, "[REDACTED]");
+      assert.equal(cleaned.userCredential, "[REDACTED]");
+      assert.equal(cleaned.Email, "[REDACTED]");
+      assert.equal(cleaned.user_email, "[REDACTED]");
+      assert.equal(cleaned.nested[0].xApiKey, "[REDACTED]");
+      assert.equal(cleaned.nested[0].safeFlag, true);
+      assert.equal(serialized.includes("test-value-"), false);
+      assert.equal(serialized.includes("example.edu"), false);
+    });
+
+    it("should handle circular references and Error objects safely", () => {
+      const circular = {uid: "u1", secret: "hidden-secret"};
+      circular.self = circular;
+
+      const sanitizedCircular = secureLogger.sanitize(circular);
+      assert.equal(sanitizedCircular.uid, "u1");
+      assert.equal(sanitizedCircular.secret, "[REDACTED]");
+      assert.equal(sanitizedCircular.self, "[CIRCULAR]");
+
+      const err = new Error("Database write failed");
+      err.code = "ABORTED";
+      err.token = "leaked-token-val";
+      const sanitizedErr = secureLogger.sanitize(err);
+      assert.equal(sanitizedErr.name, "Error");
+      assert.equal(sanitizedErr.message, "Database write failed");
+      assert.equal(sanitizedErr.code, "ABORTED");
+      assert.equal(sanitizedErr.token, "[REDACTED]");
+      assert.ok(sanitizedErr.stack);
+    });
   });
 
   describe("Authentication Middleware", () => {
