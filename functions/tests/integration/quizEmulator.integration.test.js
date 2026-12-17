@@ -1,6 +1,6 @@
 "use strict";
 
-const {describe, it, before} = require("node:test");
+const {describe, it, before, after} = require("node:test");
 const assert = require("node:assert/strict");
 const admin = require("firebase-admin");
 
@@ -70,10 +70,13 @@ async function callFunction(name, data, idToken = null) {
 
 describe("Phase 4: Real Firebase Emulator Integration Tests", () => {
   let db;
+  let auth;
   let studentUid;
+  let otherUid;
   let studentToken;
   let otherToken;
   let adminToken;
+  const createdAttemptIds = [];
 
   before(async () => {
     assertEmulatorsConfigured();
@@ -81,7 +84,9 @@ describe("Phase 4: Real Firebase Emulator Integration Tests", () => {
       admin.initializeApp({projectId: PROJECT_ID});
     }
     db = admin.firestore();
-    const auth = admin.auth();
+    auth = admin.auth();
+
+    const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
     const ensureUser = async (uid, email, password, claims = {}) => {
       try {
@@ -93,16 +98,17 @@ describe("Phase 4: Real Firebase Emulator Integration Tests", () => {
       return signInEmulatorUser(email, password);
     };
 
-    studentUid = "emu-student-1";
+    studentUid = `emu-student-1-${runId}`;
+    otherUid = `emu-student-2-${runId}`;
     studentToken = await ensureUser(
         studentUid,
-        "emu.student1@nextgen.edu",
+        `emu.student1.${runId}@nextgen.edu`,
         "TestPass123!",
         {},
     );
     otherToken = await ensureUser(
-        "emu-student-2",
-        "emu.student2@nextgen.edu",
+        otherUid,
+        `emu.student2.${runId}@nextgen.edu`,
         "TestPass123!",
         {},
     );
@@ -112,6 +118,19 @@ describe("Phase 4: Real Firebase Emulator Integration Tests", () => {
         "AdminPass123!",
         {admin: true},
     );
+  });
+
+  after(async () => {
+    const deletions = [
+      db.collection("progress").doc(studentUid).delete().catch(() => {}),
+      ...createdAttemptIds.map((attemptId) =>
+        db.collection("quizResults").doc(`${studentUid}_${attemptId}`)
+            .delete().catch(() => {}),
+      ),
+      auth.deleteUser(studentUid).catch(() => {}),
+      auth.deleteUser(otherUid).catch(() => {}),
+    ];
+    await Promise.all(deletions);
   });
 
   it("enforces answer-key privacy and public quiz stripping", async () => {
@@ -215,6 +234,7 @@ describe("Phase 4: Real Firebase Emulator Integration Tests", () => {
 
   it("grades and handles concurrent duplicate submissions", async () => {
     const attemptId = `emu-concurrent-${Date.now()}`;
+    createdAttemptIds.push(attemptId);
     const payload = {
       quizId: "quiz-fundamentals",
       attemptId,

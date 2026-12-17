@@ -11,6 +11,7 @@ const secureLogger = require("../../utils/logger");
 const {isValidSlug} = require("../../validators/contentValidators");
 
 const PASSING_PERCENTAGE = 70;
+const MAX_PROGRESS_QUIZ_RESULTS = 20;
 const ATTEMPT_ID_REGEX = /^[a-zA-Z0-9_-]{8,128}$/;
 const FORBIDDEN_CLIENT_FIELDS = [
   "score",
@@ -285,7 +286,7 @@ async function submitQuizAnswersHandler(request, deps = {}) {
     const updatedQuizResults = [
       summaryEntry,
       ...prevResults.filter((item) => item && item.attemptId !== attemptId),
-    ];
+    ].slice(0, MAX_PROGRESS_QUIZ_RESULTS);
 
     const prevActivity = Array.isArray(existingProgress.quizActivity) ?
       existingProgress.quizActivity : [];
@@ -333,6 +334,7 @@ async function submitQuizAnswersHandler(request, deps = {}) {
 
 module.exports = {
   PASSING_PERCENTAGE,
+  MAX_PROGRESS_QUIZ_RESULTS,
   splitQuizData,
   validateQuizSubmission,
   gradeQuizSubmission,

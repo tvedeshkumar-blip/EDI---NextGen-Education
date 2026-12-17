@@ -11,6 +11,8 @@ const {
   invalidArgument,
   rateLimited,
   internal,
+  withErrorHandling,
+  normalizeCallableError,
 } = require("../src/utils/errors");
 const secureLogger = require("../src/utils/logger");
 const {
@@ -211,6 +213,81 @@ describe("Phase 1: Backend Foundation Tests", () => {
 
       resetRateLimits();
       assert.doesNotThrow(() => checkRateLimit("test-user-3", 1, 1000));
+    });
+  });
+
+  describe("Centralized Error Handling", () => {
+    it("should preserve HttpsError without error logging", async () => {
+      const logged = [];
+      const mockLogger = {
+        error: (msg, ctx) => logged.push({msg, ctx}),
+      };
+
+      const wrapped = withErrorHandling("testEndpoint", async () => {
+        throw permissionDenied("Administrative privileges required.");
+      }, {logger: mockLogger});
+
+      await assert.rejects(() => wrapped({auth: {uid: "u1"}}), (err) => {
+        assert.equal(err.code, "permission-denied");
+        assert.equal(err.message, "Administrative privileges required.");
+        return true;
+      });
+      assert.equal(logged.length, 0);
+    });
+
+    it("should convert unexpected errors and redact internals", async () => {
+      const logged = [];
+      const mockLogger = {
+        error: (msg, ctx) => {
+          logged.push({msg, ctx: secureLogger.sanitize(ctx)});
+        },
+      };
+
+      const dbErr = new Error(
+          "Firestore ABORTED at projects/p/databases/(default) token=secret123",
+      );
+      dbErr.code = 10;
+
+      const wrapped = withErrorHandling("submitQuizAnswers", async () => {
+        throw dbErr;
+      }, {logger: mockLogger});
+
+      await assert.rejects(() => wrapped({auth: {uid: "stu-1"}}), (err) => {
+        assert.equal(err.code, "internal");
+        assert.equal(err.message, "An unexpected server error occurred.");
+        assert.equal(err.details, undefined);
+        return true;
+      });
+
+      assert.equal(logged.length, 1);
+      assert.equal(logged[0].msg, "Unhandled error in submitQuizAnswers");
+      assert.equal(logged[0].ctx.uid, "stu-1");
+      assert.equal(logged[0].ctx.errorCode, 10);
+    });
+
+    it("should not log the same unexpected error instance twice", () => {
+      const logged = [];
+      const mockLogger = {
+        error: (msg, ctx) => logged.push({msg, ctx}),
+      };
+      const sharedErr = new Error("Transient failure");
+
+      const first = normalizeCallableError(
+          "adminSaveContent",
+          sharedErr,
+          {auth: {uid: "adm-1"}},
+          mockLogger,
+      );
+      const second = normalizeCallableError(
+          "adminSaveContent",
+          sharedErr,
+          {auth: {uid: "adm-1"}},
+          mockLogger,
+      );
+
+      assert.equal(first.code, "internal");
+      assert.equal(second.code, "internal");
+      assert.equal(logged.length, 1);
     });
   });
 });

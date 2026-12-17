@@ -4,6 +4,7 @@ const {describe, it} = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
+  MAX_PROGRESS_QUIZ_RESULTS,
   splitQuizData,
   validateQuizSubmission,
   gradeQuizSubmission,
@@ -399,6 +400,88 @@ describe("Phase 4: Secure Quiz Backend (Mocked Unit Tests)", () => {
       assert.ok(db._store.has("quizResults/student-hist_attempt-hist-1"));
       assert.ok(db._store.has("quizResults/student-hist_attempt-hist-2"));
       assert.ok(db._store.has("quizResults/student-hist_attempt-hist-3"));
+    });
+
+    it("should cap progress.quizResults at 20 newest entries", async () => {
+      const db = createMockDb();
+      const {publicQuiz, answerKey} = splitQuizData(SAMPLE_QUIZ);
+      db._store.set("quizzes/quiz-sample", publicQuiz);
+      db._store.set("quizAnswerKeys/quiz-sample", answerKey);
+
+      // Seed a legacy entry without attemptId
+      db._store.set("progress/student-cap", {
+        userId: "student-cap",
+        quizResults: [
+          {
+            quizId: "quiz-legacy",
+            title: "Legacy Quiz",
+            score: 4,
+            total: 5,
+            percentage: 80,
+            date: "2026-09-01",
+            verified: true,
+          },
+        ],
+        quizActivity: [],
+      });
+
+      assert.equal(MAX_PROGRESS_QUIZ_RESULTS, 20);
+
+      // Submit 19 attempts: legacy entry should still be retained (19 + 1 = 20)
+      for (let i = 1; i <= 19; i++) {
+        const num = String(i).padStart(2, "0");
+        await submitQuizAnswersHandler({
+          auth: {uid: "student-cap", token: {}},
+          data: {
+            quizId: "quiz-sample",
+            attemptId: `attempt-cap-${num}`,
+            answers: {"q-1": 1, "q-2": 0},
+          },
+        }, {db, serverTimestamp: () => `TS-${num}`});
+      }
+
+      const progressAt20 = db._store.get("progress/student-cap");
+      assert.equal(progressAt20.quizResults.length, 20);
+      assert.equal(progressAt20.quizResults[0].attemptId, "attempt-cap-19");
+      assert.equal(progressAt20.quizResults[19].quizId, "quiz-legacy");
+
+      // Submit attempts 20..25: progress.quizResults stays capped at 20 newest
+      for (let i = 20; i <= 25; i++) {
+        const num = String(i).padStart(2, "0");
+        await submitQuizAnswersHandler({
+          auth: {uid: "student-cap", token: {}},
+          data: {
+            quizId: "quiz-sample",
+            attemptId: `attempt-cap-${num}`,
+            answers: {"q-1": 1, "q-2": 0},
+          },
+        }, {db, serverTimestamp: () => `TS-${num}`});
+      }
+
+      // Duplicate retry of existing attempt must not duplicate summary
+      const dupRetry = await submitQuizAnswersHandler({
+        auth: {uid: "student-cap", token: {}},
+        data: {
+          quizId: "quiz-sample",
+          attemptId: "attempt-cap-25",
+          answers: {"q-1": 1, "q-2": 0},
+        },
+      }, {db, serverTimestamp: () => "TS-DUP"});
+      assert.equal(dupRetry.alreadySubmitted, true);
+
+      const finalProgress = db._store.get("progress/student-cap");
+      assert.equal(finalProgress.quizResults.length, 20);
+      assert.equal(finalProgress.quizResults[0].attemptId, "attempt-cap-25");
+      assert.equal(finalProgress.quizResults[19].attemptId, "attempt-cap-06");
+
+      // Every individual quizResults/{uid}_{attemptId} doc must remain intact
+      for (let i = 1; i <= 25; i++) {
+        const num = String(i).padStart(2, "0");
+        assert.ok(
+            db._store.has(`quizResults/student-cap_attempt-cap-${num}`),
+            `Expected student-cap_attempt-cap-${num} to be preserved`,
+        );
+      }
     });
   });
 

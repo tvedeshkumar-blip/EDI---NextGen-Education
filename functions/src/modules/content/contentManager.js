@@ -50,7 +50,6 @@ async function saveEducationalContent(request, deps = {}) {
     batch.set(
         db.collection("quizAnswerKeys").doc(data.id),
         {...answerKey, updatedAt: timestamp},
-        {merge: true},
     );
     await batch.commit();
   } else {
