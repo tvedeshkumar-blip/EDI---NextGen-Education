@@ -1,2 +1,4 @@
 node_modules/
 *.local
+src/modules/quizzes/serverQuizzesData.json
+src/modules/quizzes/serverQuizzesData.local.json

@@ -994,8 +994,8 @@ void loop() {
 
 #define WIFI_SSID "YOUR_WIFI"
 #define WIFI_PASSWORD "YOUR_PASSWORD"
-#define API_KEY "AIzaSyBMlP-wDPpuoonmfXhCU70LDWPyn_FJLOU"
-#define DATABASE_URL "nextgen-education-68702.firebaseio.com"
+#define API_KEY "YOUR_FIREBASE_API_KEY"
+#define DATABASE_URL "YOUR_PROJECT_ID.firebaseio.com"
 
 FirebaseData fbdo;
 FirebaseAuth auth;

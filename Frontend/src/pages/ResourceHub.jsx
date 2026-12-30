@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { resourcesData } from "../data/resourcesData";
 import { useProgress } from "../context/progressContextInstance";
-import { useToast } from "../context/ToastContext";
+import { useToast } from "../context/toastContextInstance";
 
 export default function ResourceHub() {
   const [search, setSearch] = useState("");

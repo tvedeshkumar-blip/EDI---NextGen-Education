@@ -10,7 +10,7 @@ import {
   AlertCircle 
 } from "lucide-react";
 import { expertsData } from "../data/expertsData";
-import { useToast } from "../context/ToastContext";
+import { useToast } from "../context/toastContextInstance";
 
 export default function ExpertsHub() {
   const { addToast } = useToast();

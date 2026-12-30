@@ -492,7 +492,7 @@ void loop() {
 
 const char* ssid = "CAMPUS_WIFI";
 const char* password = "WIFI_PASSWORD";
-const char* firebaseUrl = "https://nextgen-education-68702.firebaseio.com/weather.json";
+const char* firebaseUrl = "https://YOUR_PROJECT_ID.firebaseio.com/weather.json";
 
 DHT dht(DHTPIN, DHTTYPE);
 const int LDR_PIN = 34;
@@ -1042,8 +1042,8 @@ void loop() {
 
 #define WIFI_SSID "HOME_WIFI"
 #define WIFI_PASSWORD "PASSWORD"
-#define API_KEY "AIzaSyBMlP-wDPpuoonmfXhCU70LDWPyn_FJLOU"
-#define DATABASE_URL "nextgen-education-68702.firebaseio.com"
+#define API_KEY "YOUR_FIREBASE_API_KEY"
+#define DATABASE_URL "YOUR_PROJECT_ID.firebaseio.com"
 
 FirebaseData fbdo;
 FirebaseAuth auth;

@@ -1,13 +1,8 @@
 // NextGen Education - Toast Notification Context
 // Provides lightweight, animated feedback toasts for actions across the app
 
-import React, { createContext, useContext, useState, useCallback } from "react";
-
-const ToastContext = createContext();
-
-export function useToast() {
-  return useContext(ToastContext);
-}
+import React, { useState, useCallback } from "react";
+import { ToastContext } from "./toastContextInstance";
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);

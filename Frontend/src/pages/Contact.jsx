@@ -8,7 +8,7 @@ import {
   MapPin, 
   CheckCircle2 
 } from "lucide-react";
-import { useToast } from "../context/ToastContext";
+import { useToast } from "../context/toastContextInstance";
 
 export default function Contact() {
   const [formData, setFormData] = useState({

@@ -2,6 +2,15 @@
 node_modules/
 Frontend/node_modules/
 Backend/node_modules/
+functions/node_modules/
+
+# Confidential local assessment datasets (never commit to public repo)
+functions/src/modules/quizzes/serverQuizzesData.json
+functions/src/modules/quizzes/serverQuizzesData.local.json
+
+# Emulator exports and debug logs
+emulator_export*/
+*-debug.log
 
 # Production build outputs
 Frontend/dist/

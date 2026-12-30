@@ -5,6 +5,8 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const {splitQuizData} = require("./quizGrader");
+const {validateContent} = require("../../validators/contentValidators");
+const sampleQuizzesData = require("./serverQuizzesData.sample.json");
 
 const EXPECTED_EMULATOR_HOST = "127.0.0.1:8080";
 const EXPECTED_PROJECT_ID = "nextgen-education-68702";
@@ -32,28 +34,50 @@ function assertEmulatorEnvironment(env = process.env) {
 }
 
 /**
- * Loads the canonical quizzesData array from Frontend/src/data/quizzesData.js.
+ * Loads the server-side quizzes dataset.
+ * - If filePath is explicitly provided, loads from that path.
+ * - Else if QUIZ_SEED_FILE is set in env, loads from that private path
+ *   and fails closed with an actionable error if missing.
+ * - Otherwise loads the public synthetic fixture (serverQuizzesData.sample.json).
  *
  * @param {string} [filePath] - Optional override path.
- * @return {Array<object>} Array of 10 quiz objects.
+ * @param {object} [env] - Environment variables object.
+ * @return {Array<object>} Array of validated quiz objects.
  */
-function loadSourceQuizzes(filePath) {
-  const targetPath = filePath || path.resolve(
-      __dirname,
-      "../../../../Frontend/src/data/quizzesData.js",
-  );
-  const source = fs.readFileSync(targetPath, "utf8");
-  const transformed = source.replace(
-      /export\s+const\s+quizzesData\s*=/,
-      "module.exports.quizzesData =",
-  );
-  const sandbox = {module: {exports: {}}};
-  vm.runInNewContext(transformed, sandbox, {filename: targetPath});
+function loadSourceQuizzes(filePath, env = process.env) {
+  let quizzes;
+  const envSeedPath = env && typeof env.QUIZ_SEED_FILE === "string" ?
+    env.QUIZ_SEED_FILE.trim() :
+    "";
 
-  const quizzes = sandbox.module.exports.quizzesData;
-  if (!Array.isArray(quizzes) || quizzes.length === 0) {
-    throw new Error("Failed to load quizzesData from frontend seed file.");
+  if (!filePath && !envSeedPath) {
+    quizzes = sampleQuizzesData;
+  } else {
+    const resolvedPath = path.resolve(filePath || envSeedPath);
+    if (!fs.existsSync(resolvedPath)) {
+      throw new Error(
+          `Quiz seed file not found at '${resolvedPath}'. ` +
+          `Verify QUIZ_SEED_FILE or omit it to use the synthetic fixture.`,
+      );
+    }
+    const source = fs.readFileSync(resolvedPath, "utf8");
+    if (resolvedPath.endsWith(".json")) {
+      quizzes = JSON.parse(source);
+    } else {
+      const transformed = source.replace(
+          /export\s+const\s+quizzesData\s*=/,
+          "module.exports.quizzesData =",
+      );
+      const sandbox = {module: {exports: {}}};
+      vm.runInNewContext(transformed, sandbox, {filename: resolvedPath});
+      quizzes = sandbox.module.exports.quizzesData;
+    }
   }
+
+  if (!Array.isArray(quizzes) || quizzes.length === 0) {
+    throw new Error("Failed to load non-empty quizzes array from seed source.");
+  }
+  quizzes.forEach((q) => validateContent("quizzes", q));
   return quizzes;
 }
 

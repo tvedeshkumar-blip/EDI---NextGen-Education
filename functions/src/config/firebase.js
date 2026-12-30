@@ -1,17 +1,19 @@
 "use strict";
 
-const admin = require("firebase-admin");
-const {FieldValue} = require("firebase-admin/firestore");
+const {initializeApp, getApp, getApps} = require("firebase-admin/app");
+const {getFirestore, FieldValue} = require("firebase-admin/firestore");
+const {getAuth: getAdminAuth} = require("firebase-admin/auth");
+const {getStorage: getAdminStorage} = require("firebase-admin/storage");
 
 /**
  * Ensures the Firebase Admin SDK app is initialized once (singleton).
  * @return {object} Firebase Admin app instance.
  */
 function ensureInitialized() {
-  if (admin.apps.length === 0) {
-    admin.initializeApp();
+  if (getApps().length === 0) {
+    initializeApp();
   }
-  return admin.app();
+  return getApp();
 }
 
 // Initialize app reference safely without eagerly loading heavy services.
@@ -28,7 +30,7 @@ let storageInstance = null;
 function getDb() {
   ensureInitialized();
   if (!dbInstance) {
-    dbInstance = admin.firestore();
+    dbInstance = getFirestore();
   }
   return dbInstance;
 }
@@ -40,7 +42,7 @@ function getDb() {
 function getAuth() {
   ensureInitialized();
   if (!authInstance) {
-    authInstance = admin.auth();
+    authInstance = getAdminAuth();
   }
   return authInstance;
 }
@@ -52,16 +54,15 @@ function getAuth() {
 function getStorage() {
   ensureInitialized();
   if (!storageInstance) {
-    storageInstance = admin.storage();
+    storageInstance = getAdminStorage();
   }
   return storageInstance;
 }
 
 module.exports = {
-  admin,
+  getApps,
   FieldValue,
   getDb,
   getAuth,
   getStorage,
 };
-

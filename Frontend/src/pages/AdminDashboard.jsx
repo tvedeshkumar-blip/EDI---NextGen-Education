@@ -18,7 +18,7 @@ import {
   deleteAdminContent,
   seedFirestoreDatabase
 } from "../services/firebaseService";
-import { useToast } from "../context/ToastContext";
+import { useToast } from "../context/toastContextInstance";
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview");

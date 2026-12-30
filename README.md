@@ -69,11 +69,19 @@ npx firebase emulators:start --only auth,functions,firestore,storage --project n
 ```
 
 ### 3. Seed Quizzes into the Local Firestore Emulator
+By default, the local emulator seeder loads the **synthetic public practice fixture** (`functions/src/modules/quizzes/serverQuizzesData.sample.json`) so public clones work out of the box without exposing confidential answer keys:
 ```powershell
 $env:FIRESTORE_EMULATOR_HOST="127.0.0.1:8080"
 $env:GCLOUD_PROJECT="nextgen-education-68702"
 node functions/scripts/seedQuizzesEmulator.js
 ```
+
+To provision a private assessment dataset locally (kept outside Git via `.gitignore`), pass `QUIZ_SEED_FILE`:
+```powershell
+$env:QUIZ_SEED_FILE="path/to/private/serverQuizzesData.json"
+node functions/scripts/seedQuizzesEmulator.js
+```
+> **Security Note**: Never commit confidential assessment answer keys (`serverQuizzesData.json`) to a public repository. Any previously published assessment questions/answers should be rotated before high-stakes graded use.
 
 ### 4. Start the Frontend Dev Server
 ```bash

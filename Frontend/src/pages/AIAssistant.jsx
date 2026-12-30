@@ -15,7 +15,12 @@ import {
   ShieldCheck
 } from "lucide-react";
 import { queryGeminiWithNextGenContext } from "../services/aiService";
-import { useToast } from "../context/ToastContext";
+import { useToast } from "../context/toastContextInstance";
+import {
+  createInitialMessages,
+  appendInitialQueryResponse,
+  createMessageId
+} from "./aiAssistantUtils";
 
 const promptSuggestions = [
   "What can I build using an ultrasonic sensor?",
@@ -27,30 +32,22 @@ const promptSuggestions = [
 
 export default function AIAssistant() {
   const [searchParams] = useSearchParams();
-  const initialQuery = searchParams.get("q") || "";
+  const initialQuery = (searchParams.get("q") || "").trim();
+  return <AIAssistantSession key={initialQuery || "__default__"} initialQuery={initialQuery} />;
+}
 
-  const [messages, setMessages] = useState([
-    {
-      id: "welcome",
-      sender: "ai",
-      text: `Hello! I am your **NextGen Engineering AI Assistant**.
-I can help you understand semiconductor physics, decode pinouts, design breadboard circuits, troubleshoot failing experiments, and suggest capstone projects.
+function AIAssistantSession({ initialQuery }) {
 
-Try asking:
-- *"What can I build with an ultrasonic sensor?"*
-- *"Explain ESP32 Wi-Fi telemetry with Firebase"*
-- *"Why does my LED burn out without a resistor?"*`,
-      related: null
-    }
-  ]);
-
-  const [input, setInput] = useState(initialQuery);
-  const [loading, setLoading] = useState(false);
-  const [geminiApiKey, setGeminiApiKey] = useState(() => sessionStorage.getItem("nextgen_gemini_key") || "");
+  const [messages, setMessages] = useState(() => createInitialMessages(initialQuery));
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(() => Boolean(initialQuery));
+  const [geminiApiKey, setGeminiApiKey] = useState("");
   const [showKeyInput, setShowKeyInput] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
 
   const messagesEndRef = useRef(null);
+  const submittedInitialQueryRef = useRef("");
+  const apiKeyRef = useRef(geminiApiKey);
   const { addToast } = useToast();
 
   const scrollToBottom = () => {
@@ -66,7 +63,7 @@ Try asking:
     if (!textToSend.trim() || loading) return;
 
     const userMessage = {
-      id: Date.now().toString(),
+      id: createMessageId("user"),
       sender: "user",
       text: textToSend.trim()
     };
@@ -78,7 +75,7 @@ Try asking:
     try {
       const response = await queryGeminiWithNextGenContext(textToSend, geminiApiKey);
       const aiMessage = {
-        id: (Date.now() + 1).toString(),
+        id: createMessageId("ai"),
         sender: "ai",
         text: response.text,
         related: response.related
@@ -89,7 +86,7 @@ Try asking:
       setMessages((prev) => [
         ...prev,
         {
-          id: (Date.now() + 1).toString(),
+          id: createMessageId("ai-error"),
           sender: "ai",
           text: "I encountered an issue processing that engineering query. Please try rephrasing."
         }
@@ -100,13 +97,48 @@ Try asking:
     }
   };
 
-  // Handle immediate send if query param was passed
+  // Handle immediate send if query param was passed without synchronous setState in effect
   useEffect(() => {
-    if (initialQuery) {
-      handleSend(initialQuery);
+    if (!initialQuery || submittedInitialQueryRef.current === initialQuery) {
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialQuery]);
+
+    let cancelled = false;
+    submittedInitialQueryRef.current = initialQuery;
+
+    async function runInitialQuery() {
+      try {
+        const response = await queryGeminiWithNextGenContext(initialQuery, apiKeyRef.current);
+        if (cancelled) return;
+        setMessages((prev) => appendInitialQueryResponse(prev, initialQuery, response));
+      } catch (err) {
+        if (cancelled) return;
+        console.error("AI error:", err);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: createMessageId("initial-ai-error"),
+            sender: "ai",
+            text: "I encountered an issue processing that engineering query. Please try rephrasing."
+          }
+        ]);
+        addToast("Failed to receive AI response.", "error");
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    runInitialQuery();
+
+    return () => {
+      cancelled = true;
+      if (submittedInitialQueryRef.current === initialQuery) {
+        submittedInitialQueryRef.current = "";
+      }
+    };
+  }, [initialQuery, addToast]);
 
   const handleClear = () => {
     setMessages([
@@ -128,10 +160,23 @@ Try asking:
   };
 
   const handleSaveApiKey = (key) => {
-    setGeminiApiKey(key);
-    sessionStorage.setItem("nextgen_gemini_key", key);
+    const trimmedKey = (key || "").trim();
+    apiKeyRef.current = trimmedKey;
+    setGeminiApiKey(trimmedKey);
     setShowKeyInput(false);
-    addToast("Gemini API key saved to browser session.", "success");
+    addToast(
+      trimmedKey
+        ? "Gemini API key active in memory for this session."
+        : "Gemini API key cleared from memory.",
+      trimmedKey ? "success" : "info"
+    );
+  };
+
+  const handleClearApiKey = () => {
+    apiKeyRef.current = "";
+    setGeminiApiKey("");
+    setShowKeyInput(false);
+    addToast("Gemini API key cleared from memory.", "info");
   };
 
   return (
@@ -187,7 +232,7 @@ Try asking:
             </div>
           </div>
           <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginBottom: "0.75rem" }}>
-            The assistant runs on its built-in engineering engine by default. You can optionally paste a personal Gemini API key to activate live LLM inference. Keys are stored only in your browser's temporary session and are never sent to external servers or committed to git.
+            The assistant runs on its built-in engineering engine by default. You can optionally paste a personal Gemini API key to activate live LLM inference. Keys are kept strictly in memory (cleared on reload or via Clear Key) and are never persisted or committed.
           </p>
           <div style={{ display: "flex", gap: "0.5rem" }}>
             <input
@@ -201,6 +246,11 @@ Try asking:
             <button onClick={() => handleSaveApiKey(geminiApiKey)} className="btn btn-primary btn-sm">
               Save
             </button>
+            {geminiApiKey && (
+              <button onClick={handleClearApiKey} className="btn btn-secondary btn-sm">
+                Clear Key
+              </button>
+            )}
           </div>
         </div>
       )}

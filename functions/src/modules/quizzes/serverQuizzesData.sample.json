@@ -1,0 +1,802 @@
+[
+  {
+    "id": "quiz-fundamentals",
+    "title": "[Sample] Quiz 01: Electronics Fundamentals & Ohm's Law",
+    "category": "ELECTRONICS FUNDAMENTALS",
+    "difficulty": "BEGINNER",
+    "timeLimitMin": 10,
+    "description": "Synthetic public practice fixture for Quiz 01: Electronics Fundamentals & Ohm's Law. Not for graded production use.",
+    "questions": [
+      {
+        "id": "qf-1",
+        "question": "Synthetic Practice Q1.1 (ELECTRONICS FUNDAMENTALS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qf-1)",
+          "Synthetic Option B (qf-1)",
+          "Synthetic Option C (qf-1)",
+          "Synthetic Option D (qf-1)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qf-1: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qf-1."
+      },
+      {
+        "id": "qf-2",
+        "question": "Synthetic Practice Q1.2 (ELECTRONICS FUNDAMENTALS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qf-2)",
+          "Synthetic Option B (qf-2)",
+          "Synthetic Option C (qf-2)",
+          "Synthetic Option D (qf-2)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qf-2: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qf-2."
+      },
+      {
+        "id": "qf-3",
+        "question": "Synthetic Practice Q1.3 (ELECTRONICS FUNDAMENTALS): Select option C for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qf-3)",
+          "Synthetic Option B (qf-3)",
+          "Synthetic Option C (qf-3)",
+          "Synthetic Option D (qf-3)"
+        ],
+        "correctIndex": 2,
+        "explanation": "Synthetic fixture explanation for qf-3: Option C is the designated practice answer.",
+        "hint": "Synthetic hint for qf-3."
+      },
+      {
+        "id": "qf-4",
+        "question": "Synthetic Practice Q1.4 (ELECTRONICS FUNDAMENTALS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qf-4)",
+          "Synthetic Option B (qf-4)",
+          "Synthetic Option C (qf-4)",
+          "Synthetic Option D (qf-4)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qf-4: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qf-4."
+      },
+      {
+        "id": "qf-5",
+        "question": "Synthetic Practice Q1.5 (ELECTRONICS FUNDAMENTALS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qf-5)",
+          "Synthetic Option B (qf-5)",
+          "Synthetic Option C (qf-5)",
+          "Synthetic Option D (qf-5)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qf-5: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qf-5."
+      }
+    ]
+  },
+  {
+    "id": "quiz-semiconductors",
+    "title": "[Sample] Quiz 02: Semiconductor Diodes & Rectification",
+    "category": "ANALOG ELECTRONICS",
+    "difficulty": "BEGINNER",
+    "timeLimitMin": 10,
+    "description": "Synthetic public practice fixture for Quiz 02: Semiconductor Diodes & Rectification. Not for graded production use.",
+    "questions": [
+      {
+        "id": "qs-1",
+        "question": "Synthetic Practice Q2.1 (ANALOG ELECTRONICS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qs-1)",
+          "Synthetic Option B (qs-1)",
+          "Synthetic Option C (qs-1)",
+          "Synthetic Option D (qs-1)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qs-1: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qs-1."
+      },
+      {
+        "id": "qs-2",
+        "question": "Synthetic Practice Q2.2 (ANALOG ELECTRONICS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qs-2)",
+          "Synthetic Option B (qs-2)",
+          "Synthetic Option C (qs-2)",
+          "Synthetic Option D (qs-2)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qs-2: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qs-2."
+      },
+      {
+        "id": "qs-3",
+        "question": "Synthetic Practice Q2.3 (ANALOG ELECTRONICS): Select option C for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qs-3)",
+          "Synthetic Option B (qs-3)",
+          "Synthetic Option C (qs-3)",
+          "Synthetic Option D (qs-3)"
+        ],
+        "correctIndex": 2,
+        "explanation": "Synthetic fixture explanation for qs-3: Option C is the designated practice answer.",
+        "hint": "Synthetic hint for qs-3."
+      },
+      {
+        "id": "qs-4",
+        "question": "Synthetic Practice Q2.4 (ANALOG ELECTRONICS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qs-4)",
+          "Synthetic Option B (qs-4)",
+          "Synthetic Option C (qs-4)",
+          "Synthetic Option D (qs-4)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qs-4: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qs-4."
+      },
+      {
+        "id": "qs-5",
+        "question": "Synthetic Practice Q2.5 (ANALOG ELECTRONICS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qs-5)",
+          "Synthetic Option B (qs-5)",
+          "Synthetic Option C (qs-5)",
+          "Synthetic Option D (qs-5)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qs-5: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qs-5."
+      }
+    ]
+  },
+  {
+    "id": "quiz-transistor-circuits",
+    "title": "[Sample] Quiz 03: Transistors: BJT & MOSFET Switching",
+    "category": "ANALOG ELECTRONICS",
+    "difficulty": "INTERMEDIATE",
+    "timeLimitMin": 12,
+    "description": "Synthetic public practice fixture for Quiz 03: Transistors: BJT & MOSFET Switching. Not for graded production use.",
+    "questions": [
+      {
+        "id": "qt-1",
+        "question": "Synthetic Practice Q3.1 (ANALOG ELECTRONICS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qt-1)",
+          "Synthetic Option B (qt-1)",
+          "Synthetic Option C (qt-1)",
+          "Synthetic Option D (qt-1)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qt-1: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qt-1."
+      },
+      {
+        "id": "qt-2",
+        "question": "Synthetic Practice Q3.2 (ANALOG ELECTRONICS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qt-2)",
+          "Synthetic Option B (qt-2)",
+          "Synthetic Option C (qt-2)",
+          "Synthetic Option D (qt-2)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qt-2: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qt-2."
+      },
+      {
+        "id": "qt-3",
+        "question": "Synthetic Practice Q3.3 (ANALOG ELECTRONICS): Select option C for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qt-3)",
+          "Synthetic Option B (qt-3)",
+          "Synthetic Option C (qt-3)",
+          "Synthetic Option D (qt-3)"
+        ],
+        "correctIndex": 2,
+        "explanation": "Synthetic fixture explanation for qt-3: Option C is the designated practice answer.",
+        "hint": "Synthetic hint for qt-3."
+      },
+      {
+        "id": "qt-4",
+        "question": "Synthetic Practice Q3.4 (ANALOG ELECTRONICS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qt-4)",
+          "Synthetic Option B (qt-4)",
+          "Synthetic Option C (qt-4)",
+          "Synthetic Option D (qt-4)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qt-4: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qt-4."
+      },
+      {
+        "id": "qt-5",
+        "question": "Synthetic Practice Q3.5 (ANALOG ELECTRONICS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qt-5)",
+          "Synthetic Option B (qt-5)",
+          "Synthetic Option C (qt-5)",
+          "Synthetic Option D (qt-5)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qt-5: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qt-5."
+      }
+    ]
+  },
+  {
+    "id": "quiz-analog-circuits",
+    "title": "[Sample] Quiz 04: Operational Amplifiers & Analog Circuits",
+    "category": "ANALOG ELECTRONICS",
+    "difficulty": "INTERMEDIATE",
+    "timeLimitMin": 12,
+    "description": "Synthetic public practice fixture for Quiz 04: Operational Amplifiers & Analog Circuits. Not for graded production use.",
+    "questions": [
+      {
+        "id": "qa-1",
+        "question": "Synthetic Practice Q4.1 (ANALOG ELECTRONICS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qa-1)",
+          "Synthetic Option B (qa-1)",
+          "Synthetic Option C (qa-1)",
+          "Synthetic Option D (qa-1)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qa-1: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qa-1."
+      },
+      {
+        "id": "qa-2",
+        "question": "Synthetic Practice Q4.2 (ANALOG ELECTRONICS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qa-2)",
+          "Synthetic Option B (qa-2)",
+          "Synthetic Option C (qa-2)",
+          "Synthetic Option D (qa-2)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qa-2: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qa-2."
+      },
+      {
+        "id": "qa-3",
+        "question": "Synthetic Practice Q4.3 (ANALOG ELECTRONICS): Select option C for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qa-3)",
+          "Synthetic Option B (qa-3)",
+          "Synthetic Option C (qa-3)",
+          "Synthetic Option D (qa-3)"
+        ],
+        "correctIndex": 2,
+        "explanation": "Synthetic fixture explanation for qa-3: Option C is the designated practice answer.",
+        "hint": "Synthetic hint for qa-3."
+      },
+      {
+        "id": "qa-4",
+        "question": "Synthetic Practice Q4.4 (ANALOG ELECTRONICS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qa-4)",
+          "Synthetic Option B (qa-4)",
+          "Synthetic Option C (qa-4)",
+          "Synthetic Option D (qa-4)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qa-4: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qa-4."
+      },
+      {
+        "id": "qa-5",
+        "question": "Synthetic Practice Q4.5 (ANALOG ELECTRONICS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qa-5)",
+          "Synthetic Option B (qa-5)",
+          "Synthetic Option C (qa-5)",
+          "Synthetic Option D (qa-5)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qa-5: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qa-5."
+      }
+    ]
+  },
+  {
+    "id": "quiz-microcontrollers",
+    "title": "[Sample] Quiz 05: Microcontroller & Embedded GPIO Concepts",
+    "category": "EMBEDDED SYSTEMS",
+    "difficulty": "BEGINNER",
+    "timeLimitMin": 10,
+    "description": "Synthetic public practice fixture for Quiz 05: Microcontroller & Embedded GPIO Concepts. Not for graded production use.",
+    "questions": [
+      {
+        "id": "qm-1",
+        "question": "Synthetic Practice Q5.1 (EMBEDDED SYSTEMS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qm-1)",
+          "Synthetic Option B (qm-1)",
+          "Synthetic Option C (qm-1)",
+          "Synthetic Option D (qm-1)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qm-1: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qm-1."
+      },
+      {
+        "id": "qm-2",
+        "question": "Synthetic Practice Q5.2 (EMBEDDED SYSTEMS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qm-2)",
+          "Synthetic Option B (qm-2)",
+          "Synthetic Option C (qm-2)",
+          "Synthetic Option D (qm-2)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qm-2: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qm-2."
+      },
+      {
+        "id": "qm-3",
+        "question": "Synthetic Practice Q5.3 (EMBEDDED SYSTEMS): Select option C for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qm-3)",
+          "Synthetic Option B (qm-3)",
+          "Synthetic Option C (qm-3)",
+          "Synthetic Option D (qm-3)"
+        ],
+        "correctIndex": 2,
+        "explanation": "Synthetic fixture explanation for qm-3: Option C is the designated practice answer.",
+        "hint": "Synthetic hint for qm-3."
+      },
+      {
+        "id": "qm-4",
+        "question": "Synthetic Practice Q5.4 (EMBEDDED SYSTEMS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qm-4)",
+          "Synthetic Option B (qm-4)",
+          "Synthetic Option C (qm-4)",
+          "Synthetic Option D (qm-4)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qm-4: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qm-4."
+      },
+      {
+        "id": "qm-5",
+        "question": "Synthetic Practice Q5.5 (EMBEDDED SYSTEMS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qm-5)",
+          "Synthetic Option B (qm-5)",
+          "Synthetic Option C (qm-5)",
+          "Synthetic Option D (qm-5)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qm-5: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qm-5."
+      }
+    ]
+  },
+  {
+    "id": "quiz-iot-embedded",
+    "title": "[Sample] Quiz 06: ESP32 & IoT Telemetry Architecture",
+    "category": "IoT & WIRELESS",
+    "difficulty": "ADVANCED",
+    "timeLimitMin": 15,
+    "description": "Synthetic public practice fixture for Quiz 06: ESP32 & IoT Telemetry Architecture. Not for graded production use.",
+    "questions": [
+      {
+        "id": "qiot-1",
+        "question": "Synthetic Practice Q6.1 (IoT & WIRELESS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qiot-1)",
+          "Synthetic Option B (qiot-1)",
+          "Synthetic Option C (qiot-1)",
+          "Synthetic Option D (qiot-1)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qiot-1: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qiot-1."
+      },
+      {
+        "id": "qiot-2",
+        "question": "Synthetic Practice Q6.2 (IoT & WIRELESS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qiot-2)",
+          "Synthetic Option B (qiot-2)",
+          "Synthetic Option C (qiot-2)",
+          "Synthetic Option D (qiot-2)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qiot-2: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qiot-2."
+      },
+      {
+        "id": "qiot-3",
+        "question": "Synthetic Practice Q6.3 (IoT & WIRELESS): Select option C for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qiot-3)",
+          "Synthetic Option B (qiot-3)",
+          "Synthetic Option C (qiot-3)",
+          "Synthetic Option D (qiot-3)"
+        ],
+        "correctIndex": 2,
+        "explanation": "Synthetic fixture explanation for qiot-3: Option C is the designated practice answer.",
+        "hint": "Synthetic hint for qiot-3."
+      },
+      {
+        "id": "qiot-4",
+        "question": "Synthetic Practice Q6.4 (IoT & WIRELESS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qiot-4)",
+          "Synthetic Option B (qiot-4)",
+          "Synthetic Option C (qiot-4)",
+          "Synthetic Option D (qiot-4)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qiot-4: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qiot-4."
+      },
+      {
+        "id": "qiot-5",
+        "question": "Synthetic Practice Q6.5 (IoT & WIRELESS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qiot-5)",
+          "Synthetic Option B (qiot-5)",
+          "Synthetic Option C (qiot-5)",
+          "Synthetic Option D (qiot-5)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qiot-5: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qiot-5."
+      }
+    ]
+  },
+  {
+    "id": "quiz-sensors",
+    "title": "[Sample] Quiz 07: Sensor Interfacing & Signal Conditioning",
+    "category": "SENSORS",
+    "difficulty": "INTERMEDIATE",
+    "timeLimitMin": 12,
+    "description": "Synthetic public practice fixture for Quiz 07: Sensor Interfacing & Signal Conditioning. Not for graded production use.",
+    "questions": [
+      {
+        "id": "qsn-1",
+        "question": "Synthetic Practice Q7.1 (SENSORS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qsn-1)",
+          "Synthetic Option B (qsn-1)",
+          "Synthetic Option C (qsn-1)",
+          "Synthetic Option D (qsn-1)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qsn-1: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qsn-1."
+      },
+      {
+        "id": "qsn-2",
+        "question": "Synthetic Practice Q7.2 (SENSORS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qsn-2)",
+          "Synthetic Option B (qsn-2)",
+          "Synthetic Option C (qsn-2)",
+          "Synthetic Option D (qsn-2)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qsn-2: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qsn-2."
+      },
+      {
+        "id": "qsn-3",
+        "question": "Synthetic Practice Q7.3 (SENSORS): Select option C for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qsn-3)",
+          "Synthetic Option B (qsn-3)",
+          "Synthetic Option C (qsn-3)",
+          "Synthetic Option D (qsn-3)"
+        ],
+        "correctIndex": 2,
+        "explanation": "Synthetic fixture explanation for qsn-3: Option C is the designated practice answer.",
+        "hint": "Synthetic hint for qsn-3."
+      },
+      {
+        "id": "qsn-4",
+        "question": "Synthetic Practice Q7.4 (SENSORS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qsn-4)",
+          "Synthetic Option B (qsn-4)",
+          "Synthetic Option C (qsn-4)",
+          "Synthetic Option D (qsn-4)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qsn-4: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qsn-4."
+      },
+      {
+        "id": "qsn-5",
+        "question": "Synthetic Practice Q7.5 (SENSORS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qsn-5)",
+          "Synthetic Option B (qsn-5)",
+          "Synthetic Option C (qsn-5)",
+          "Synthetic Option D (qsn-5)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qsn-5: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qsn-5."
+      }
+    ]
+  },
+  {
+    "id": "quiz-power-supplies",
+    "title": "[Sample] Quiz 08: Power Supply & Voltage Regulation",
+    "category": "POWER ELECTRONICS",
+    "difficulty": "INTERMEDIATE",
+    "timeLimitMin": 12,
+    "description": "Synthetic public practice fixture for Quiz 08: Power Supply & Voltage Regulation. Not for graded production use.",
+    "questions": [
+      {
+        "id": "qp-1",
+        "question": "Synthetic Practice Q8.1 (POWER ELECTRONICS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qp-1)",
+          "Synthetic Option B (qp-1)",
+          "Synthetic Option C (qp-1)",
+          "Synthetic Option D (qp-1)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qp-1: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qp-1."
+      },
+      {
+        "id": "qp-2",
+        "question": "Synthetic Practice Q8.2 (POWER ELECTRONICS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qp-2)",
+          "Synthetic Option B (qp-2)",
+          "Synthetic Option C (qp-2)",
+          "Synthetic Option D (qp-2)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qp-2: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qp-2."
+      },
+      {
+        "id": "qp-3",
+        "question": "Synthetic Practice Q8.3 (POWER ELECTRONICS): Select option C for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qp-3)",
+          "Synthetic Option B (qp-3)",
+          "Synthetic Option C (qp-3)",
+          "Synthetic Option D (qp-3)"
+        ],
+        "correctIndex": 2,
+        "explanation": "Synthetic fixture explanation for qp-3: Option C is the designated practice answer.",
+        "hint": "Synthetic hint for qp-3."
+      },
+      {
+        "id": "qp-4",
+        "question": "Synthetic Practice Q8.4 (POWER ELECTRONICS): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qp-4)",
+          "Synthetic Option B (qp-4)",
+          "Synthetic Option C (qp-4)",
+          "Synthetic Option D (qp-4)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qp-4: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qp-4."
+      },
+      {
+        "id": "qp-5",
+        "question": "Synthetic Practice Q8.5 (POWER ELECTRONICS): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qp-5)",
+          "Synthetic Option B (qp-5)",
+          "Synthetic Option C (qp-5)",
+          "Synthetic Option D (qp-5)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qp-5: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qp-5."
+      }
+    ]
+  },
+  {
+    "id": "quiz-diagnostics",
+    "title": "[Sample] Quiz 09: Practical Circuit Troubleshooting & Diagnostics",
+    "category": "LABORATORY & TROUBLESHOOTING",
+    "difficulty": "ADVANCED",
+    "timeLimitMin": 15,
+    "description": "Synthetic public practice fixture for Quiz 09: Practical Circuit Troubleshooting & Diagnostics. Not for graded production use.",
+    "questions": [
+      {
+        "id": "qd-1",
+        "question": "Synthetic Practice Q9.1 (LABORATORY & TROUBLESHOOTING): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qd-1)",
+          "Synthetic Option B (qd-1)",
+          "Synthetic Option C (qd-1)",
+          "Synthetic Option D (qd-1)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qd-1: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qd-1."
+      },
+      {
+        "id": "qd-2",
+        "question": "Synthetic Practice Q9.2 (LABORATORY & TROUBLESHOOTING): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qd-2)",
+          "Synthetic Option B (qd-2)",
+          "Synthetic Option C (qd-2)",
+          "Synthetic Option D (qd-2)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qd-2: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qd-2."
+      },
+      {
+        "id": "qd-3",
+        "question": "Synthetic Practice Q9.3 (LABORATORY & TROUBLESHOOTING): Select option C for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qd-3)",
+          "Synthetic Option B (qd-3)",
+          "Synthetic Option C (qd-3)",
+          "Synthetic Option D (qd-3)"
+        ],
+        "correctIndex": 2,
+        "explanation": "Synthetic fixture explanation for qd-3: Option C is the designated practice answer.",
+        "hint": "Synthetic hint for qd-3."
+      },
+      {
+        "id": "qd-4",
+        "question": "Synthetic Practice Q9.4 (LABORATORY & TROUBLESHOOTING): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qd-4)",
+          "Synthetic Option B (qd-4)",
+          "Synthetic Option C (qd-4)",
+          "Synthetic Option D (qd-4)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qd-4: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qd-4."
+      },
+      {
+        "id": "qd-5",
+        "question": "Synthetic Practice Q9.5 (LABORATORY & TROUBLESHOOTING): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qd-5)",
+          "Synthetic Option B (qd-5)",
+          "Synthetic Option C (qd-5)",
+          "Synthetic Option D (qd-5)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qd-5: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qd-5."
+      }
+    ]
+  },
+  {
+    "id": "quiz-digital-logic",
+    "title": "[Sample] Quiz 10: Digital Logic & Embedded Communications (I2C, SPI, UART)",
+    "category": "DIGITAL & EMBEDDED",
+    "difficulty": "ADVANCED",
+    "timeLimitMin": 15,
+    "description": "Synthetic public practice fixture for Quiz 10: Digital Logic & Embedded Communications (I2C, SPI, UART). Not for graded production use.",
+    "questions": [
+      {
+        "id": "qdl-1",
+        "question": "Synthetic Practice Q10.1 (DIGITAL & EMBEDDED): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qdl-1)",
+          "Synthetic Option B (qdl-1)",
+          "Synthetic Option C (qdl-1)",
+          "Synthetic Option D (qdl-1)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qdl-1: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qdl-1."
+      },
+      {
+        "id": "qdl-2",
+        "question": "Synthetic Practice Q10.2 (DIGITAL & EMBEDDED): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qdl-2)",
+          "Synthetic Option B (qdl-2)",
+          "Synthetic Option C (qdl-2)",
+          "Synthetic Option D (qdl-2)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qdl-2: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qdl-2."
+      },
+      {
+        "id": "qdl-3",
+        "question": "Synthetic Practice Q10.3 (DIGITAL & EMBEDDED): Select option C for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qdl-3)",
+          "Synthetic Option B (qdl-3)",
+          "Synthetic Option C (qdl-3)",
+          "Synthetic Option D (qdl-3)"
+        ],
+        "correctIndex": 2,
+        "explanation": "Synthetic fixture explanation for qdl-3: Option C is the designated practice answer.",
+        "hint": "Synthetic hint for qdl-3."
+      },
+      {
+        "id": "qdl-4",
+        "question": "Synthetic Practice Q10.4 (DIGITAL & EMBEDDED): Select option A for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qdl-4)",
+          "Synthetic Option B (qdl-4)",
+          "Synthetic Option C (qdl-4)",
+          "Synthetic Option D (qdl-4)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Synthetic fixture explanation for qdl-4: Option A is the designated practice answer.",
+        "hint": "Synthetic hint for qdl-4."
+      },
+      {
+        "id": "qdl-5",
+        "question": "Synthetic Practice Q10.5 (DIGITAL & EMBEDDED): Select option B for this local emulator test item.",
+        "type": "mcq",
+        "options": [
+          "Synthetic Option A (qdl-5)",
+          "Synthetic Option B (qdl-5)",
+          "Synthetic Option C (qdl-5)",
+          "Synthetic Option D (qdl-5)"
+        ],
+        "correctIndex": 1,
+        "explanation": "Synthetic fixture explanation for qdl-5: Option B is the designated practice answer.",
+        "hint": "Synthetic hint for qdl-5."
+      }
+    ]
+  }
+]

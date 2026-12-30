@@ -97,7 +97,7 @@ function evaluateAdminsRules({ auth }) {
  * Verification of /users/{userId} rules: strictly owner-scoped reads/updates,
  * role/admin protected fields, and custom claims for admin.
  */
-function evaluateUserRules({ operation, auth, targetUserId, existingResourceData, newResourceData, affectedKeys = [] }) {
+function evaluateUserRules({ operation, auth, targetUserId, newResourceData, affectedKeys = [] }) {
   const isAuthenticated = auth !== null && auth.uid !== undefined;
   const isOwner = isAuthenticated && auth.uid === targetUserId;
   const isAdmin = isAuthenticated && auth.token?.admin === true;

@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { getVideoById } from "../services/firebaseService";
 import { useProgress } from "../context/progressContextInstance";
-import { useToast } from "../context/ToastContext";
+import { useToast } from "../context/toastContextInstance";
 import RelatedResources from "../components/common/RelatedResources";
 
 export default function VideoDetail() {
