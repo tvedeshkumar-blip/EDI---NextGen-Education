@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/authContextInstance";
-import { useToast } from "../context/ToastContext";
+import { useToast } from "../context/toastContextInstance";
 import { Cpu, Lock, Mail, User, GraduationCap, Building2, ArrowRight } from "lucide-react";
 
 export default function Register() {

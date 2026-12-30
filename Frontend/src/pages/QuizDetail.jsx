@@ -16,7 +16,7 @@ import {
 import { getQuizById, submitQuizAnswersToServer } from "../services/firebaseService";
 import { useAuth } from "../context/authContextInstance";
 import { useProgress } from "../context/progressContextInstance";
-import { useToast } from "../context/ToastContext";
+import { useToast } from "../context/toastContextInstance";
 import RelatedResources from "../components/common/RelatedResources";
 
 function createAttemptId() {
@@ -40,14 +40,18 @@ export default function QuizDetail() {
   const [questionResults, setQuestionResults] = useState({});
   const [isVerifiedResult, setIsVerifiedResult] = useState(false);
 
-  const { isFirebaseUser } = useAuth();
+  const { currentUser, isFirebaseUser } = useAuth();
+  const isOfflineDemo = Boolean(currentUser?.isOfflineDemo);
   const { applyVerifiedQuizResult, saveDemoQuizResult, isBookmarked, toggleBookmark } = useProgress();
   const { addToast } = useToast();
 
   useEffect(() => {
     async function loadQuiz() {
       setLoading(true);
-      const data = await getQuizById(id);
+      const data = await getQuizById(id, {
+        allowLocalFallback: !isFirebaseUser,
+        isOfflineDemo,
+      });
       setQuiz(data);
       setUserAnswers({});
       setSubmitted(false);
@@ -59,7 +63,7 @@ export default function QuizDetail() {
     }
     loadQuiz();
     window.scrollTo(0, 0);
-  }, [id]);
+  }, [id, isFirebaseUser, isOfflineDemo]);
 
   if (loading) {
     return (
@@ -72,8 +76,12 @@ export default function QuizDetail() {
   if (!quiz) {
     return (
       <div className="container" style={{ padding: "4rem 1rem", textAlign: "center" }}>
-        <h2>Quiz Not Found</h2>
-        <p style={{ marginBottom: "1.5rem" }}>The requested quiz could not be located.</p>
+        <h2>{isFirebaseUser ? "Quiz Unavailable for Server Grading" : "Quiz Not Found"}</h2>
+        <p style={{ marginBottom: "1.5rem", maxWidth: "560px", marginInline: "auto" }}>
+          {isFirebaseUser
+            ? "This assessment has not been published to Firestore yet and cannot be graded on the server. Please ask an administrator to seed or publish quizzes, or select another published quiz."
+            : "The requested quiz could not be located."}
+        </p>
         <Link to="/quizzes" className="btn btn-primary">
           <ArrowLeft size={16} /> Return to Quiz System
         </Link>

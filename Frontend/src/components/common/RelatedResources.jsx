@@ -18,12 +18,16 @@ import { experimentsData } from "../../data/experimentsData";
 import { projectsData } from "../../data/projectsData";
 import { videosData } from "../../data/videosData";
 import { quizzesData } from "../../data/quizzesData";
+import { demoQuizzesData } from "../../data/demoQuizzesData";
+import { useAuth } from "../../context/authContextInstance";
 
 export default function RelatedResources({ 
   currentType, 
   currentId, 
   related = {} 
 }) {
+  const { currentUser } = useAuth();
+  const activeQuizzes = currentUser?.isOfflineDemo ? demoQuizzesData : quizzesData;
   // Resolve related components
   const relComponentIds = related.components || related.componentIds || (related.componentId ? [related.componentId] : []);
   const components = componentsData.filter(c => relComponentIds.includes(c.id));
@@ -40,9 +44,9 @@ export default function RelatedResources({
   const relVidIds = related.videos || related.videoIds || (related.videoId ? [related.videoId] : []);
   const videos = videosData.filter(v => relVidIds.includes(v.id));
 
-  // Resolve related quizzes
+  // Resolve related quizzes (uses demoQuizzesData in Offline Demo Mode so broken server links are omitted)
   const relQuizIds = related.quizzes || related.quizIds || (related.quizId ? [related.quizId] : []);
-  const quizzes = quizzesData.filter(q => relQuizIds.includes(q.id));
+  const quizzes = activeQuizzes.filter(q => relQuizIds.includes(q.id));
 
   const hasAny = components.length > 0 || experiments.length > 0 || projects.length > 0 || videos.length > 0 || quizzes.length > 0;
 

@@ -2,7 +2,9 @@
 
 const {describe, it, before, after} = require("node:test");
 const assert = require("node:assert/strict");
-const admin = require("firebase-admin");
+const {initializeApp, getApps} = require("firebase-admin/app");
+const {getFirestore} = require("firebase-admin/firestore");
+const {getAuth} = require("firebase-admin/auth");
 
 const PROJECT_ID = "nextgen-education-68702";
 const AUTH_EMULATOR = "http://127.0.0.1:9099";
@@ -80,11 +82,11 @@ describe("Phase 4: Real Firebase Emulator Integration Tests", () => {
 
   before(async () => {
     assertEmulatorsConfigured();
-    if (admin.apps.length === 0) {
-      admin.initializeApp({projectId: PROJECT_ID});
+    if (getApps().length === 0) {
+      initializeApp({projectId: PROJECT_ID});
     }
-    db = admin.firestore();
-    auth = admin.auth();
+    db = getFirestore();
+    auth = getAuth();
 
     const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -212,14 +214,14 @@ describe("Phase 4: Real Firebase Emulator Integration Tests", () => {
     const unauth = await callFunction("submitQuizAnswers", {
       quizId: "quiz-fundamentals",
       attemptId: "emu-attempt-unauth-1",
-      answers: {"qf-1": 1, "qf-2": 0, "qf-3": 2, "qf-4": 1, "qf-5": 2},
+      answers: {"qf-1": 0, "qf-2": 1, "qf-3": 2, "qf-4": 0, "qf-5": 1},
     });
     assert.equal(unauth.status, 401);
 
     const tampered = await callFunction("submitQuizAnswers", {
       quizId: "quiz-fundamentals",
       attemptId: "emu-attempt-tamper-1",
-      answers: {"qf-1": 1, "qf-2": 0, "qf-3": 2, "qf-4": 1, "qf-5": 2},
+      answers: {"qf-1": 0, "qf-2": 1, "qf-3": 2, "qf-4": 0, "qf-5": 1},
       score: 5,
     }, studentToken);
     assert.equal(tampered.status, 400);
@@ -227,7 +229,7 @@ describe("Phase 4: Real Firebase Emulator Integration Tests", () => {
     const invalidIdx = await callFunction("submitQuizAnswers", {
       quizId: "quiz-fundamentals",
       attemptId: "emu-attempt-badidx-1",
-      answers: {"qf-1": 9, "qf-2": 0, "qf-3": 2, "qf-4": 1, "qf-5": 2},
+      answers: {"qf-1": 9, "qf-2": 1, "qf-3": 2, "qf-4": 0, "qf-5": 1},
     }, studentToken);
     assert.equal(invalidIdx.status, 400);
   });
@@ -238,7 +240,7 @@ describe("Phase 4: Real Firebase Emulator Integration Tests", () => {
     const payload = {
       quizId: "quiz-fundamentals",
       attemptId,
-      answers: {"qf-1": 1, "qf-2": 0, "qf-3": 2, "qf-4": 1, "qf-5": 2},
+      answers: {"qf-1": 0, "qf-2": 1, "qf-3": 2, "qf-4": 0, "qf-5": 1},
     };
 
     const [resA, resB] = await Promise.all([

@@ -113,32 +113,24 @@ export function AuthProvider({ children }) {
     return userCredential.user;
   }
 
-  // Demo Login (Student-only Offline Demo Mode; admin requires verified custom claims)
+  // Demo Login (Offline Demo Mode only; never uses hardcoded Firebase credentials)
   async function loginAsDemo(role = "student") {
     if (role === "admin") {
       throw new Error("Administrator access requires signing in with a verified admin account.");
     }
 
-    // Authenticate with demo student account in Firebase Auth if available, else offline demo
-    let firebaseUser = null;
-    try {
-      const cred = await signInWithEmailAndPassword(auth, "student.alex@nextgen.edu", "Student@NextGen2026!");
-      firebaseUser = cred.user;
-    } catch (err) {
-      console.warn("[Auth] Demo Firebase sign-in notice (activating offline demo session):", err.message);
+    // Clear any active Firebase session so backend auth cannot leak into demo mode
+    if (auth.currentUser) {
+      try {
+        await signOut(auth);
+      } catch (err) {
+        console.warn("[Auth] Sign out before demo switch notice:", err.message);
+      }
     }
 
-    if (firebaseUser) {
-      localStorage.removeItem("nextgen_demo_auth");
-      setCurrentUser(firebaseUser);
-      await loadUserProfile(firebaseUser);
-      return firebaseUser;
-    }
-
-    // Fallback: If Firebase sign-in is unreachable, activate explicit offline demo mode
     const demoUser = {
       uid: "demo-student-uid-101",
-      email: "student.alex@nextgen.edu",
+      email: "demo.student@nextgen.local",
       displayName: "Alex Johnson",
       isOfflineDemo: true
     };

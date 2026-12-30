@@ -19,6 +19,7 @@ import { experimentsData } from "../data/experimentsData";
 import { projectsData } from "../data/projectsData";
 import { videosData } from "../data/videosData";
 import { quizzesData } from "../data/quizzesData";
+import { demoQuizzesData } from "../data/demoQuizzesData";
 import { learningTopics } from "../data/learningData";
 import { resourcesData } from "../data/resourcesData";
 import { expertsData } from "../data/expertsData";
@@ -114,11 +115,17 @@ export async function getVideoById(id) {
 }
 
 // 5. Quizzes
-export async function getQuizzes() {
+export async function getQuizzes({ isOfflineDemo = false } = {}) {
+  if (isOfflineDemo) {
+    return demoQuizzesData;
+  }
   return await fetchCollectionWithFallback("quizzes", quizzesData);
 }
 
-export async function getQuizById(id) {
+export async function getQuizById(id, { allowLocalFallback = true, isOfflineDemo = false } = {}) {
+  if (isOfflineDemo) {
+    return demoQuizzesData.find(q => q.id === id) || null;
+  }
   try {
     const docRef = doc(db, "quizzes", id);
     const docSnap = await getDoc(docRef);
@@ -126,7 +133,10 @@ export async function getQuizById(id) {
       return { id: docSnap.id, ...docSnap.data() };
     }
   } catch (err) {
-    console.warn(`[Firestore] Quiz lookup fallback for ${id}`);
+    console.warn(`[Firestore] Quiz lookup fallback for ${id}:`, err.message);
+  }
+  if (!allowLocalFallback) {
+    return null;
   }
   return quizzesData.find(q => q.id === id) || null;
 }
@@ -210,7 +220,6 @@ export async function seedFirestoreDatabase(onProgress) {
     { name: "experiments", data: experimentsData },
     { name: "projects", data: projectsData },
     { name: "videos", data: videosData },
-    { name: "quizzes", data: quizzesData },
     { name: "lessons", data: learningTopics },
     { name: "resources", data: resourcesData },
     { name: "experts", data: expertsData }
@@ -221,16 +230,11 @@ export async function seedFirestoreDatabase(onProgress) {
     if (onProgress) onProgress(`Seeding ${group.name}...`);
     for (const item of group.data) {
       try {
-        if (group.name === "quizzes") {
-          // Route quizzes through adminSaveContent so public quizzes and private quizAnswerKeys stay separated
-          await saveAdminContent("quizzes", item);
-        } else {
-          const docRef = doc(db, group.name, item.id);
-          await setDoc(docRef, {
-            ...item,
-            seededAt: serverTimestamp()
-          }, { merge: true });
-        }
+        const docRef = doc(db, group.name, item.id);
+        await setDoc(docRef, {
+          ...item,
+          seededAt: serverTimestamp()
+        }, { merge: true });
         totalSeeded++;
       } catch (err) {
         console.error(`Error seeding ${group.name}/${item.id}:`, err);

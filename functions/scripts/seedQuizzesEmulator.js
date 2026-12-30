@@ -1,6 +1,7 @@
 "use strict";
 
-const admin = require("firebase-admin");
+const {initializeApp, getApps} = require("firebase-admin/app");
+const {getFirestore, FieldValue} = require("firebase-admin/firestore");
 const {
   EXPECTED_PROJECT_ID,
   assertEmulatorEnvironment,
@@ -14,14 +15,14 @@ const {
 async function main() {
   assertEmulatorEnvironment(process.env);
 
-  if (admin.apps.length === 0) {
-    admin.initializeApp({projectId: EXPECTED_PROJECT_ID});
+  if (getApps().length === 0) {
+    initializeApp({projectId: EXPECTED_PROJECT_ID});
   }
 
-  const db = admin.firestore();
+  const db = getFirestore();
   const summary = await seedAndVerifyQuizzes(
       db,
-      admin.firestore.FieldValue.serverTimestamp(),
+      FieldValue.serverTimestamp(),
   );
 
   console.log(

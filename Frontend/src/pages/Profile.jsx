@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { useAuth } from "../context/authContextInstance";
 import { useProgress } from "../context/progressContextInstance";
-import { useToast } from "../context/ToastContext";
+import { useToast } from "../context/toastContextInstance";
 import { 
   User, 
   Mail, 

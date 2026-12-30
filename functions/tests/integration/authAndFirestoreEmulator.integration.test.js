@@ -2,7 +2,9 @@
 
 const {describe, it, before, after} = require("node:test");
 const assert = require("node:assert/strict");
-const admin = require("firebase-admin");
+const {initializeApp, getApps} = require("firebase-admin/app");
+const {getFirestore} = require("firebase-admin/firestore");
+const {getAuth} = require("firebase-admin/auth");
 const {setAdminClaim} = require("../../src/modules/admin/claimsManager");
 
 const PROJECT_ID = "nextgen-education-68702";
@@ -130,11 +132,11 @@ describe("Phase 6 Stage 5 Task 2: Auth & Firestore Emulator Tests", () => {
 
   before(async () => {
     assertEmulatorsConfigured();
-    if (admin.apps.length === 0) {
-      admin.initializeApp({projectId: PROJECT_ID});
+    if (getApps().length === 0) {
+      initializeApp({projectId: PROJECT_ID});
     }
-    db = admin.firestore();
-    auth = admin.auth();
+    db = getFirestore();
+    auth = getAuth();
     runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     student1Email = `s5.student1.${runId}@nextgen.edu`;
     student2Email = `s5.student2.${runId}@nextgen.edu`;

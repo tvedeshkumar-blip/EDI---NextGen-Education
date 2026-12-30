@@ -3,7 +3,7 @@
 const {describe, it, beforeEach} = require("node:test");
 const assert = require("node:assert/strict");
 
-const {admin, getDb, getAuth, getStorage} = require("../src/config/firebase");
+const {getApps, getDb, getAuth, getStorage} = require("../src/config/firebase");
 const {
   unauthenticated,
   permissionDenied,
@@ -28,8 +28,7 @@ const {
 describe("Phase 1: Backend Foundation Tests", () => {
   describe("Firebase Admin Initialization", () => {
     it("should initialize Firebase Admin singleton without error", () => {
-      assert.ok(admin);
-      assert.ok(admin.apps.length > 0);
+      assert.ok(getApps().length > 0);
     });
 
     it("should provide lazy singleton getters for firestore, auth, storage",

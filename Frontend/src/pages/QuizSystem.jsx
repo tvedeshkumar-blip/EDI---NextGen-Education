@@ -1,5 +1,5 @@
 // NextGen Education - Assessment Quiz Engine
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { 
   HelpCircle, 
@@ -11,13 +11,31 @@ import {
   BarChart3 
 } from "lucide-react";
 import { quizzesData } from "../data/quizzesData";
+import { demoQuizzesData } from "../data/demoQuizzesData";
+import { getQuizzes } from "../services/firebaseService";
+import { useAuth } from "../context/authContextInstance";
 import { useProgress } from "../context/progressContextInstance";
 
 export default function QuizSystem() {
   const [search, setSearch] = useState("");
+  const { currentUser } = useAuth();
+  const isOfflineDemo = Boolean(currentUser?.isOfflineDemo);
+  const [quizzes, setQuizzes] = useState(() => (isOfflineDemo ? demoQuizzesData : quizzesData));
   const { quizResults } = useProgress();
 
-  const filtered = quizzesData.filter(q => 
+  useEffect(() => {
+    let active = true;
+    getQuizzes({ isOfflineDemo }).then((data) => {
+      if (active && Array.isArray(data)) {
+        setQuizzes(data);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOfflineDemo]);
+
+  const filtered = quizzes.filter(q =>
     q.title.toLowerCase().includes(search.toLowerCase()) ||
     q.description.toLowerCase().includes(search.toLowerCase()) ||
     q.category.toLowerCase().includes(search.toLowerCase())
@@ -29,6 +47,9 @@ export default function QuizSystem() {
       <div style={{ marginBottom: "2.5rem" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
           <span className="badge badge-purple">ENGINEERING ASSESSMENT</span>
+          {isOfflineDemo && (
+            <span className="badge badge-amber">DEMO MODE SANDBOX</span>
+          )}
         </div>
         <h1 style={{ fontSize: "2.2rem", marginBottom: "0.5rem" }}>Practical Quiz System</h1>
         <p style={{ maxWidth: "720px", color: "var(--text-secondary)" }}>

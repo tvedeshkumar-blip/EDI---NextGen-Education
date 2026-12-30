@@ -2,7 +2,7 @@
 
 const {setGlobalOptions} = require("firebase-functions");
 const {onCall} = require("firebase-functions/v2/https");
-const {admin} = require("./src/config/firebase");
+const {getApps} = require("./src/config/firebase");
 const secureLogger = require("./src/utils/logger");
 const {
   buildRateLimitKey,
@@ -38,7 +38,7 @@ exports.healthCheck = onCall(
         status: "healthy",
         service: "NextGen Education Backend Foundation",
         timestamp: new Date().toISOString(),
-        adminInitialized: Boolean(admin.apps.length > 0),
+        adminInitialized: Boolean(getApps().length > 0),
       };
     }),
 );

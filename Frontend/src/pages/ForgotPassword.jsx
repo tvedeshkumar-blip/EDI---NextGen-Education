@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/authContextInstance";
-import { useToast } from "../context/ToastContext";
+import { useToast } from "../context/toastContextInstance";
 import { Cpu, Mail, ArrowLeft, Send } from "lucide-react";
 
 export default function ForgotPassword() {

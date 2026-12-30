@@ -19,6 +19,8 @@ import { experimentsData } from "../../data/experimentsData";
 import { projectsData } from "../../data/projectsData";
 import { videosData } from "../../data/videosData";
 import { quizzesData } from "../../data/quizzesData";
+import { demoQuizzesData } from "../../data/demoQuizzesData";
+import { useAuth } from "../../context/authContextInstance";
 import { learningTopics } from "../../data/learningData";
 import { resourcesData } from "../../data/resourcesData";
 import { expertsData } from "../../data/expertsData";
@@ -28,6 +30,8 @@ const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default function SearchModal({ isOpen, onClose }) {
+  const { currentUser } = useAuth();
+  const activeQuizzes = currentUser?.isOfflineDemo ? demoQuizzesData : quizzesData;
   const [query, setQuery] = useState("");
   const inputRef = useRef(null);
   const modalRef = useRef(null);
@@ -122,7 +126,7 @@ export default function SearchModal({ isOpen, onClose }) {
       v.description.toLowerCase().includes(q) ||
       v.topics.some(t => t.toLowerCase().includes(q))
     ) : [],
-    quizzes: q ? quizzesData.filter(qz =>
+    quizzes: q ? activeQuizzes.filter(qz =>
       qz.title.toLowerCase().includes(q) ||
       qz.category.toLowerCase().includes(q)
     ) : [],

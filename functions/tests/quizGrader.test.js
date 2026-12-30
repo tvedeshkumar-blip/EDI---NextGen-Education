@@ -137,14 +137,21 @@ describe("Phase 4: Secure Quiz Backend (Mocked Unit Tests)", () => {
       assert.equal(answerKey.questions["q-2"].correctIndex, 0);
     });
 
-    it("should load all 10 quizzes and 50 questions from quizzesData", () => {
-      const quizzes = loadSourceQuizzes();
+    it("should load all 10 quizzes and 50 questions from public synthetic fixture", () => {
+      const quizzes = loadSourceQuizzes(undefined, {});
       assert.equal(quizzes.length, 10);
       const totalQuestions = quizzes.reduce(
           (sum, q) => sum + q.questions.length,
           0,
       );
       assert.equal(totalQuestions, 50);
+    });
+
+    it("should fail closed when QUIZ_SEED_FILE points to a missing path", () => {
+      assert.throws(
+          () => loadSourceQuizzes(undefined, {QUIZ_SEED_FILE: "nonexistent-private-quizzes.json"}),
+          /Quiz seed file not found/,
+      );
     });
 
     it("should fail closed if FIRESTORE_EMULATOR_HOST is missing/wrong", () => {
